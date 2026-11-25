@@ -8,6 +8,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.v1.admin.serializers import (
+    AdminKitchenOrderSerializer,
+    AdminKitchenOrderStatusUpdateSerializer,
     AdminMenuItemCreateUpdateSerializer,
     AdminMenuItemSerializer,
     AdminRoomCreateSerializer,
@@ -25,8 +27,17 @@ from core.concurrency.optimistic import check_optimistic_concurrency
 from core.errors.catalog import NotFoundError
 from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability, HasPermission, IsAudience
-from dining.selectors import get_menu_item_by_id, list_admin_menu_items
-from dining.services import create_menu_item, update_menu_item
+from dining.selectors import (
+    get_kitchen_order_by_id,
+    get_menu_item_by_id,
+    list_admin_menu_items,
+    list_kitchen_orders,
+)
+from dining.services import (
+    create_menu_item,
+    update_kitchen_order_status,
+    update_menu_item,
+)
 from identity.authentication import AdminSessionAuthentication
 
 
@@ -268,4 +279,88 @@ class AdminMenuItemDetailView(APIView):
         out_serializer = AdminMenuItemSerializer(updated_item)
         res = Response(out_serializer.data, status=status.HTTP_200_OK)
         res["ETag"] = updated_item.get_etag()
+        return res
+
+
+class AdminKitchenOrdersView(APIView):
+    """ADM-KIT-001: Staff Kitchen Kanban board listing active culinary orders."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("dining"),
+        HasPermission("orders:read"),
+    ]
+
+    @extend_schema(
+        summary="List Kitchen Kanban Orders",
+        responses={200: AdminKitchenOrderSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        station = request.query_params.get("station")
+        status_filter = request.query_params.get("status")
+        qs = list_kitchen_orders(
+            tenant_id,
+            station=station,
+            status_filter=status_filter,
+        )
+
+        paginator = Base64CursorPagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+
+        if page is None:
+            serializer = AdminKitchenOrderSerializer(qs, many=True)
+            return Response({"items": serializer.data, "nextCursor": None, "hasMore": False})
+
+        serializer = AdminKitchenOrderSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+
+
+class AdminKitchenOrderStatusUpdateView(APIView):
+    """ADM-KIT-002: Transition kitchen order status with fulfillment matrix validation."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("dining"),
+        HasPermission("orders:write"),
+    ]
+
+    @extend_schema(
+        summary="Update Kitchen Order Status",
+        request=AdminKitchenOrderStatusUpdateSerializer,
+        responses={200: AdminKitchenOrderSerializer},
+    )
+    def patch(self, request: Request, id: str) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        order = get_kitchen_order_by_id(tenant_id, id)
+        if not order:
+            raise NotFoundError(f"Kitchen order '{id}' not found.")
+
+        # Optimistic concurrency check (If-Match)
+        check_optimistic_concurrency(order, request)
+
+        serializer = AdminKitchenOrderStatusUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        actor_id = str(request.user.id)
+        new_status = serializer.validated_data["status"]
+        updated_order = update_kitchen_order_status(
+            order=order,
+            new_status=new_status,
+            actor_id=actor_id,
+        )
+
+        out_serializer = AdminKitchenOrderSerializer(updated_order)
+        res = Response(out_serializer.data, status=status.HTTP_200_OK)
+        res["ETag"] = updated_order.get_etag()
         return res

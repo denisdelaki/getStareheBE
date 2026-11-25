@@ -3,6 +3,8 @@
 from django.urls import path
 
 from api.v1.admin.views import (
+    AdminKitchenOrderStatusUpdateView,
+    AdminKitchenOrdersView,
     AdminMenuItemDetailView,
     AdminMenuItemsView,
     AdminRoomsInventoryView,
@@ -25,4 +27,12 @@ urlpatterns = [
     path("menu/items", AdminMenuItemsView.as_view(), name="admin-menu-items"),
     # Menu Item update (ADM-MNU-003)
     path("menu/items/<uuid:id>", AdminMenuItemDetailView.as_view(), name="admin-menu-item-detail"),
+    # Kitchen Kanban active orders (ADM-KIT-001)
+    path("kitchen/orders", AdminKitchenOrdersView.as_view(), name="admin-kitchen-orders"),
+    # Kitchen order status transition (ADM-KIT-002)
+    path(
+        "kitchen/orders/<uuid:id>/status",
+        AdminKitchenOrderStatusUpdateView.as_view(),
+        name="admin-kitchen-order-status-update",
+    ),
 ]

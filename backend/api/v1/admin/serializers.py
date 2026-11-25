@@ -133,3 +133,55 @@ class AdminMenuItemCreateUpdateSerializer(serializers.Serializer[Any]):
         default="",
     )
     isAvailable = serializers.BooleanField(source="is_available", required=False, default=True)
+
+
+class AdminKitchenOrderItemSerializer(serializers.Serializer[Any]):
+    """Line item displayed on kitchen display system / Kanban ticket."""
+
+    id = serializers.UUIDField()
+    itemName = serializers.CharField(source="item_name")
+    quantity = serializers.IntegerField()
+    station = serializers.CharField()
+    specialNotes = serializers.CharField(source="special_notes")
+    modifiers = serializers.ListField(child=serializers.CharField(), default=list)
+
+
+class AdminKitchenOrderSerializer(serializers.Serializer[Any]):
+    """ADM-KIT-001: Kitchen order ticket for Kanban board."""
+
+    id = serializers.UUIDField()
+    sequentialId = serializers.CharField(source="sequential_id")
+    fulfillment = serializers.CharField()
+    status = serializers.CharField()
+    tableNumber = serializers.SerializerMethodField()
+    roomNumber = serializers.CharField(source="room_number")
+    customerName = serializers.CharField(source="customer_name")
+    specialInstructions = serializers.CharField(source="special_instructions")
+    items = AdminKitchenOrderItemSerializer(many=True)
+    version = serializers.IntegerField()
+    createdAt = serializers.DateTimeField(source="created_at")
+    updatedAt = serializers.DateTimeField(source="updated_at")
+
+    def get_tableNumber(self, obj: Any) -> str:
+        table = getattr(obj, "table", None)
+        return str(table.table_number) if table else ""
+
+
+class AdminKitchenOrderStatusUpdateSerializer(serializers.Serializer[Any]):
+    """ADM-KIT-002: Transition order status across fulfillment pipeline."""
+
+    status = serializers.ChoiceField(
+        choices=[
+            "received",
+            "preparing",
+            "ready",
+            "ready_for_pickup",
+            "on_the_way",
+            "dispatched",
+            "served",
+            "collected",
+            "delivered",
+            "completed",
+            "cancelled",
+        ],
+    )

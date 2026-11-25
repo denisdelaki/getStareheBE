@@ -50,7 +50,7 @@ class TenantOwnedModel(models.Model):
         # Enforce tenant immutability on existing instances
         if self.pk and not self._state.adding:
             original = self.__class__.all_tenants.filter(pk=self.pk).values("tenant_id").first()
-            if original and original["tenant_id"] != self.tenant_id:
+            if original and str(original["tenant_id"]) != str(self.tenant_id):
                 raise ValueError(
                     f"tenant_id is immutable and cannot be changed on {self.__class__.__name__}."
                 )

@@ -74,9 +74,32 @@ PLATFORM_ROLE_PERMISSIONS: dict[str, set[str]] = {
 }
 
 STAFF_ROLE_PERMISSIONS: dict[str, set[str]] = {
-    "admin": {"catalog.view", "catalog.write", "orders.read", "orders.write"},
-    "manager": {"catalog.view", "catalog.write", "orders.read", "orders.write"},
-    "staff": {"catalog.view", "orders.read"},
+    "admin": {
+        "catalog.view",
+        "catalog:view",
+        "catalog.write",
+        "catalog:write",
+        "orders.read",
+        "orders:read",
+        "orders.write",
+        "orders:write",
+    },
+    "manager": {
+        "catalog.view",
+        "catalog:view",
+        "catalog.write",
+        "catalog:write",
+        "orders.read",
+        "orders:read",
+        "orders.write",
+        "orders:write",
+    },
+    "staff": {
+        "catalog.view",
+        "catalog:view",
+        "orders.read",
+        "orders:read",
+    },
 }
 
 

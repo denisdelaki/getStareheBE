@@ -4,6 +4,60 @@ info:
   version: 1.0.0
   description: Multi-Tenant Hospitality Modular Monolith REST API
 paths:
+  /api/v1/admin/kitchen/orders:
+    get:
+      operationId: api_v1_admin_kitchen_orders_list
+      description: 'ADM-KIT-001: Staff Kitchen Kanban board listing active culinary
+        orders.'
+      summary: List Kitchen Kanban Orders
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminKitchenOrder'
+          description: ''
+  /api/v1/admin/kitchen/orders/{id}/status:
+    patch:
+      operationId: api_v1_admin_kitchen_orders_status_partial_update
+      description: 'ADM-KIT-002: Transition kitchen order status with fulfillment
+        matrix validation.'
+      summary: Update Kitchen Order Status
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminKitchenOrderStatusUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminKitchenOrderStatusUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminKitchenOrderStatusUpdateRequest'
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminKitchenOrder'
+          description: ''
   /api/v1/admin/menu/items:
     get:
       operationId: api_v1_admin_menu_items_list
@@ -366,6 +420,88 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PublicMenuCategory'
+          description: ''
+  /api/v1/public/dining/orders:
+    post:
+      operationId: api_v1_public_dining_orders_create
+      description: 'PUB-DIN-002: Places a guest dining order (table dine-in, takeaway,
+        room service).'
+      summary: Place Dining Order
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicOrderCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicOrderCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicOrderCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicOrderDetail'
+          description: ''
+  /api/v1/public/dining/orders/{trackingToken}:
+    get:
+      operationId: api_v1_public_dining_orders_retrieve
+      description: 'PUB-DIN-003: Public order tracking by unguessable tracking token.'
+      summary: Track Dining Order
+      parameters:
+      - in: path
+        name: trackingToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicOrderDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/dining/tables/{qrToken}:
+    get:
+      operationId: api_v1_public_dining_tables_retrieve
+      description: 'PUB-DIN-005: Resolves table number and capacity from scanned QR
+        code token.'
+      summary: Resolve Table by QR Token
+      parameters:
+      - in: path
+        name: qrToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTableResolve'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/public/rooms:
     get:
@@ -747,6 +883,78 @@ paths:
           description: ''
 components:
   schemas:
+    AdminKitchenOrder:
+      type: object
+      description: 'ADM-KIT-001: Kitchen order ticket for Kanban board.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequentialId:
+          type: string
+        fulfillment:
+          type: string
+        status:
+          type: string
+        tableNumber:
+          type: string
+          readOnly: true
+        roomNumber:
+          type: string
+        customerName:
+          type: string
+        specialInstructions:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminKitchenOrderItem'
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - customerName
+      - fulfillment
+      - id
+      - items
+      - roomNumber
+      - sequentialId
+      - specialInstructions
+      - status
+      - tableNumber
+      - updatedAt
+      - version
+    AdminKitchenOrderItem:
+      type: object
+      description: Line item displayed on kitchen display system / Kanban ticket.
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemName:
+          type: string
+        quantity:
+          type: integer
+        station:
+          type: string
+        specialNotes:
+          type: string
+        modifiers:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - itemName
+      - quantity
+      - specialNotes
+      - station
     AdminMenuItem:
       type: object
       description: 'ADM-MNU-001: Staff view of menu item with cost and station.'
@@ -1017,6 +1225,44 @@ components:
       - last_name
       - phone
       - tenant_id
+    FulfillmentEnum:
+      enum:
+      - dine_in
+      - takeaway
+      - delivery
+      - room_service
+      type: string
+      description: |-
+        * `dine_in` - dine_in
+        * `takeaway` - takeaway
+        * `delivery` - delivery
+        * `room_service` - room_service
+    KitchenOrderStatusEnum:
+      enum:
+      - received
+      - preparing
+      - ready
+      - ready_for_pickup
+      - on_the_way
+      - dispatched
+      - served
+      - collected
+      - delivered
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `received` - received
+        * `preparing` - preparing
+        * `ready` - ready
+        * `ready_for_pickup` - ready_for_pickup
+        * `on_the_way` - on_the_way
+        * `dispatched` - dispatched
+        * `served` - served
+        * `collected` - collected
+        * `delivered` - delivered
+        * `completed` - completed
+        * `cancelled` - cancelled
     LoginRequestRequest:
       type: object
       properties:
@@ -1139,6 +1385,12 @@ components:
       - first_name
       - last_name
       - password
+    PatchedAdminKitchenOrderStatusUpdateRequest:
+      type: object
+      description: 'ADM-KIT-002: Transition order status across fulfillment pipeline.'
+      properties:
+        status:
+          $ref: '#/components/schemas/KitchenOrderStatusEnum'
     PatchedAdminRoomStatusUpdateRequest:
       type: object
       description: 'ADM-ROM-003: Update room housekeeping / operational status.'
@@ -1406,6 +1658,151 @@ components:
       - priceMinor
       - slug
       - station
+    PublicOrderCreateRequest:
+      type: object
+      description: 'PUB-DIN-002: Guest dining order placement payload.'
+      properties:
+        fulfillment:
+          allOf:
+          - $ref: '#/components/schemas/FulfillmentEnum'
+          default: dine_in
+        tableId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        roomNumber:
+          type: string
+          default: ''
+          maxLength: 50
+        customerName:
+          type: string
+          default: ''
+          maxLength: 255
+        customerPhone:
+          type: string
+          default: ''
+          maxLength: 50
+        specialInstructions:
+          type: string
+          default: ''
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOrderItemInputRequest'
+      required:
+      - items
+    PublicOrderDetail:
+      type: object
+      description: 'PUB-DIN-003: Public dining order status and line items payload.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequentialId:
+          type: string
+        trackingToken:
+          type: string
+        fulfillment:
+          type: string
+        status:
+          type: string
+        subtotalMinor:
+          type: integer
+        taxMinor:
+          type: integer
+        totalMinor:
+          type: integer
+        currency:
+          type: string
+        roomNumber:
+          type: string
+        customerName:
+          type: string
+        specialInstructions:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOrderItemDetail'
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - currency
+      - customerName
+      - fulfillment
+      - id
+      - items
+      - roomNumber
+      - sequentialId
+      - specialInstructions
+      - status
+      - subtotalMinor
+      - taxMinor
+      - totalMinor
+      - trackingToken
+      - updatedAt
+      - version
+    PublicOrderItemDetail:
+      type: object
+      description: Line item representation in confirmed dining order.
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemName:
+          type: string
+        quantity:
+          type: integer
+        unitPriceMinor:
+          type: integer
+        totalPriceMinor:
+          type: integer
+        station:
+          type: string
+        specialNotes:
+          type: string
+        modifiers:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - itemName
+      - quantity
+      - specialNotes
+      - station
+      - totalPriceMinor
+      - unitPriceMinor
+    PublicOrderItemInputRequest:
+      type: object
+      description: Line item input payload when placing a guest dining order.
+      properties:
+        menuItemId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          default: 1
+        specialNotes:
+          type: string
+          default: ''
+          maxLength: 255
+        modifiers:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - menuItemId
     PublicRoomDetail:
       type: object
       description: 'PUB-CAT-003: Full room type detail, amenities, and policies.'
@@ -1499,6 +1896,24 @@ components:
       - name
       - priceDisplay
       - slug
+    PublicTableResolve:
+      type: object
+      description: 'PUB-DIN-005: Scanned QR code physical table resolution.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        tableNumber:
+          type: string
+        capacity:
+          type: integer
+        station:
+          type: string
+      required:
+      - capacity
+      - id
+      - station
+      - tableNumber
     PublicTenantBranding:
       type: object
       properties:

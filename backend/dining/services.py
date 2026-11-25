@@ -1,12 +1,209 @@
 """Dining mutation services (business logic and transactions)."""
 
+import secrets
 from typing import Any, cast
 from uuid import UUID
 
 from django.db import transaction
 
 from core.audit.services import record_audit_event
-from dining.models import MenuCategory, MenuItem
+from core.errors.catalog import InvalidStateTransitionError, ValidationError
+from dining.models import DiningOrder, DiningOrderItem, DiningTable, MenuCategory, MenuItem
+
+# Valid state transitions matrix per fulfillment path (Known Problem 4)
+FULFILLMENT_TRANSITIONS: dict[str, dict[str, list[str]]] = {
+    "dine_in": {
+        "received": ["preparing", "cancelled"],
+        "preparing": ["ready", "cancelled"],
+        "ready": ["served", "cancelled"],
+        "served": ["completed"],
+        "completed": [],
+        "cancelled": [],
+    },
+    "takeaway": {
+        "received": ["preparing", "cancelled"],
+        "preparing": ["ready_for_pickup", "cancelled"],
+        "ready_for_pickup": ["collected", "cancelled"],
+        "collected": ["completed"],
+        "completed": [],
+        "cancelled": [],
+    },
+    "delivery": {
+        "received": ["preparing", "cancelled"],
+        "preparing": ["dispatched", "cancelled"],
+        "dispatched": ["delivered", "cancelled"],
+        "delivered": ["completed"],
+        "completed": [],
+        "cancelled": [],
+    },
+    "room_service": {
+        "received": ["preparing", "cancelled"],
+        "preparing": ["on_the_way", "cancelled"],
+        "on_the_way": ["delivered", "cancelled"],
+        "delivered": ["completed"],
+        "completed": [],
+        "cancelled": [],
+    },
+}
+
+
+def create_dining_table(
+    tenant_id: UUID | str,
+    data: dict[str, Any],
+) -> DiningTable:
+    """Provisions a physical dining table and issues a cryptographically secure QR token."""
+    qr_token = secrets.token_urlsafe(32)
+    return cast(
+        DiningTable,
+        DiningTable.objects.create(
+            tenant_id=tenant_id,
+            table_number=data["table_number"],
+            capacity=data.get("capacity", 4),
+            station=data.get("station", "main_dining"),
+            qr_token=qr_token,
+            is_active=data.get("is_active", True),
+        ),
+    )
+
+
+def create_dining_order(
+    tenant_id: UUID | str,
+    data: dict[str, Any],
+) -> DiningOrder:
+    """
+    PUB-DIN-002: Atomically submits a dining order with item lines and calculates totals.
+    - Generates unguessable 128-bit tracking token (PUB-DIN-003).
+    - Generates sequential receipt number.
+    - Validates menu items belong to the tenant.
+    """
+    items_data = data.get("items", [])
+    if not items_data:
+        raise ValidationError("Order must contain at least one item line.")
+
+    tracking_token = secrets.token_urlsafe(32)
+    order_count = DiningOrder.objects.filter(tenant_id=tenant_id).count() + 1
+    sequential_id = f"ORD-{order_count:04d}"
+
+    with transaction.atomic():
+        order = cast(
+            DiningOrder,
+            DiningOrder.objects.create(
+                tenant_id=tenant_id,
+                sequential_id=sequential_id,
+                tracking_token=tracking_token,
+                fulfillment=data.get("fulfillment", "dine_in"),
+                status="received",
+                table_id=data.get("table_id"),
+                room_number=data.get("room_number", ""),
+                customer_name=data.get("customer_name", ""),
+                customer_phone=data.get("customer_phone", ""),
+                special_instructions=data.get("special_instructions", ""),
+                currency=data.get("currency", "KES"),
+            ),
+        )
+
+        subtotal_minor = 0
+        for item_input in items_data:
+            item_id = item_input.get("menu_item_id")
+            menu_item = (
+                MenuItem.objects.filter(
+                    tenant_id=tenant_id,
+                    id=item_id,
+                ).first()
+                if item_id
+                else None
+            )
+            if not menu_item:
+                raise ValidationError(f"Menu item '{item_id}' not found.")
+            if not menu_item.is_available:
+                raise ValidationError(f"Menu item '{menu_item.name}' is currently unavailable.")
+
+            quantity = int(item_input.get("quantity", 1))
+            unit_price = menu_item.price_minor
+            item_name = menu_item.name
+            station = menu_item.station
+            line_total = unit_price * quantity
+            subtotal_minor += line_total
+
+            DiningOrderItem.objects.create(
+                tenant_id=tenant_id,
+                order=order,
+                menu_item=menu_item,
+                item_name=item_name,
+                quantity=quantity,
+                unit_price_minor=unit_price,
+                total_price_minor=line_total,
+                station=station,
+                special_notes=item_input.get("special_notes", ""),
+                modifiers=item_input.get("modifiers", []),
+            )
+
+        # Apply statutory Kenya tax (16% VAT + 2% Catering Levy = 18% standard)
+        tax_minor = int(round(subtotal_minor * 0.18))
+        total_minor = subtotal_minor + tax_minor
+
+        order.subtotal_minor = subtotal_minor
+        order.tax_minor = tax_minor
+        order.total_minor = total_minor
+        order.save(update_fields=["subtotal_minor", "tax_minor", "total_minor"])
+
+        record_audit_event(
+            tenant_id=str(tenant_id),
+            action="dining.order.placed",
+            user_id=None,
+            resource_type="DiningOrder",
+            resource_id=str(order.id),
+            changes={
+                "sequential_id": order.sequential_id,
+                "fulfillment": order.fulfillment,
+                "total_minor": order.total_minor,
+            },
+        )
+        return order
+
+
+def update_kitchen_order_status(
+    order: DiningOrder,
+    new_status: str,
+    actor_id: str | None = None,
+) -> DiningOrder:
+    """
+    ADM-KIT-002: Transitions order status according to fulfillment lifecycle matrix.
+    Rejects invalid state transitions with 422 INVALID_STATE_TRANSITION.
+    """
+    fulfillment = order.fulfillment
+    allowed_map = FULFILLMENT_TRANSITIONS.get(fulfillment, {})
+    allowed_next = allowed_map.get(order.status, [])
+
+    if new_status not in allowed_next:
+        raise InvalidStateTransitionError(
+            detail=(
+                f"Cannot transition order '{order.sequential_id}' from '{order.status}' "
+                f"to '{new_status}' under fulfillment mode '{fulfillment}'. "
+                f"Allowed transitions: {allowed_next}."
+            )
+        )
+
+    old_status = order.status
+    with transaction.atomic():
+        order.status = new_status
+        order.version += 1
+        order.save(update_fields=["status", "version", "updated_at"])
+
+        record_audit_event(
+            tenant_id=str(order.tenant_id),
+            action="dining.order.status_transition",
+            user_id=actor_id,
+            resource_type="DiningOrder",
+            resource_id=str(order.id),
+            changes={
+                "old_status": old_status,
+                "new_status": new_status,
+                "fulfillment": order.fulfillment,
+                "version": order.version,
+            },
+        )
+        return order
 
 
 def create_menu_category(

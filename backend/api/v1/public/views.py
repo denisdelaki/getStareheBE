@@ -9,8 +9,11 @@ from rest_framework.views import APIView
 
 from api.v1.public.serializers import (
     PublicMenuCategorySerializer,
+    PublicOrderCreateSerializer,
+    PublicOrderDetailSerializer,
     PublicRoomDetailSerializer,
     PublicRoomListItemSerializer,
+    PublicTableResolveSerializer,
     PublicTenantConfigSerializer,
     PublicTenantThemeSerializer,
 )
@@ -23,7 +26,12 @@ from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability
 from core.sessions.cookie_helpers import generate_csrf_token, set_csrf_cookie
 from core.tenancy.context import get_active_tenant_id
-from dining.selectors import list_public_menu
+from dining.selectors import (
+    get_order_by_tracking_token,
+    list_public_menu,
+    resolve_table_by_qr_token,
+)
+from dining.services import create_dining_order
 from tenants.selectors import (
     get_tenant_config_payload,
     get_tenant_theme_payload,
@@ -186,4 +194,97 @@ class PublicDiningMenuView(APIView):
         # CDN cacheable 60s per inventory spec with Host Vary
         response["Cache-Control"] = "public, max-age=60"
         response["Vary"] = "Host, Accept-Encoding"
+        return response
+
+
+class PublicTableQrResolveView(APIView):
+    """PUB-DIN-005: Resolves table number and capacity from scanned QR code token."""
+
+    permission_classes = [HasCapability("qrTableOrdering")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Resolve Table by QR Token",
+        responses={200: PublicTableResolveSerializer, 404: dict},
+    )
+    def get(self, request: Request, qrToken: str) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        table = resolve_table_by_qr_token(tenant_id, qrToken)
+        if not table:
+            raise NotFoundError(f"Table with QR token '{qrToken}' not found or inactive.")
+
+        serializer = PublicTableResolveSerializer(table)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        return response
+
+
+class PublicDiningOrderPlacementView(APIView):
+    """PUB-DIN-002: Places a guest dining order (table dine-in, takeaway, room service)."""
+
+    permission_classes = [HasCapability("dining")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Place Dining Order",
+        request=PublicOrderCreateSerializer,
+        responses={201: PublicOrderDetailSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        serializer = PublicOrderCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        order = create_dining_order(
+            tenant_id=tenant_id,
+            data=serializer.validated_data,
+        )
+
+        out_serializer = PublicOrderDetailSerializer(order)
+        response = Response(out_serializer.data, status=status.HTTP_201_CREATED)
+        response["ETag"] = order.get_etag()
+        return response
+
+
+class PublicDiningOrderTrackingView(APIView):
+    """PUB-DIN-003: Public order tracking by unguessable tracking token."""
+
+    permission_classes = [HasCapability("dining")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Track Dining Order",
+        responses={200: PublicOrderDetailSerializer, 404: dict},
+    )
+    def get(self, request: Request, trackingToken: str) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        order = get_order_by_tracking_token(tenant_id, trackingToken)
+        if not order:
+            raise NotFoundError(f"Order '{trackingToken}' not found.")
+
+        serializer = PublicOrderDetailSerializer(order)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        response["ETag"] = order.get_etag()
+        response["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return response

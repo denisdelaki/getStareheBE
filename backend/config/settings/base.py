@@ -195,6 +195,19 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "RoomStatusEnum": "catalog.models.Room.STATUS_CHOICES",
+        "KitchenOrderStatusEnum": [
+            "received",
+            "preparing",
+            "ready",
+            "ready_for_pickup",
+            "on_the_way",
+            "dispatched",
+            "served",
+            "collected",
+            "delivered",
+            "completed",
+            "cancelled",
+        ],
     },
 }
 
