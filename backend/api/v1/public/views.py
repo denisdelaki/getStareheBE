@@ -8,17 +8,31 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.v1.public.serializers import (
+    PublicBookingCreateSerializer,
+    PublicBookingDetailSerializer,
+    PublicBookingQuoteInputSerializer,
+    PublicBookingQuoteOutputSerializer,
+    PublicExperienceSerializer,
     PublicMenuCategorySerializer,
     PublicOrderCreateSerializer,
     PublicOrderDetailSerializer,
     PublicRoomDetailSerializer,
     PublicRoomListItemSerializer,
+    PublicTableReservationCreateSerializer,
+    PublicTableReservationDetailSerializer,
     PublicTableResolveSerializer,
     PublicTenantConfigSerializer,
     PublicTenantThemeSerializer,
 )
+from booking.selectors import (
+    calculate_stay_quote,
+    get_booking_by_reference_and_token,
+)
+from booking.services import create_booking
 from catalog.selectors import (
+    get_published_experience_by_slug,
     get_published_room_by_slug,
+    list_published_experiences,
     list_published_rooms,
 )
 from core.errors.catalog import NotFoundError
@@ -31,7 +45,7 @@ from dining.selectors import (
     list_public_menu,
     resolve_table_by_qr_token,
 )
-from dining.services import create_dining_order
+from dining.services import create_dining_order, create_table_reservation
 from tenants.selectors import (
     get_tenant_config_payload,
     get_tenant_theme_payload,
@@ -287,4 +301,213 @@ class PublicDiningOrderTrackingView(APIView):
         response = Response(serializer.data, status=status.HTTP_200_OK)
         response["ETag"] = order.get_etag()
         response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        return response
+
+
+class PublicBookingQuoteView(APIView):
+    """PUB-BKG-001: Computes authoritative stay quotation with statutory 18% tax breakdown."""
+
+    permission_classes = [HasCapability("lodging")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Calculate Stay Quotation",
+        request=PublicBookingQuoteInputSerializer,
+        responses={200: PublicBookingQuoteOutputSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        serializer = PublicBookingQuoteInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        val = serializer.validated_data
+
+        guests_data = val.get("guests", {})
+        adults = int(guests_data.get("adults", 1))
+        children = int(guests_data.get("children", 0))
+
+        quote_data = calculate_stay_quote(
+            tenant_id=tenant_id,
+            room_slug=val["room_slug"],
+            check_in=val["check_in"],
+            check_out=val["check_out"],
+            adults=adults,
+            children=children,
+            add_ons=val.get("add_ons", []),
+        )
+
+        out_serializer = PublicBookingQuoteOutputSerializer(quote_data)
+        return Response(out_serializer.data, status=status.HTTP_200_OK)
+
+
+class PublicBookingCreateView(APIView):
+    """PUB-BKG-002: Creates lodging stay reservation hold/booking."""
+
+    permission_classes = [HasCapability("lodging")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Create Stay Reservation",
+        request=PublicBookingCreateSerializer,
+        responses={201: PublicBookingDetailSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        serializer = PublicBookingCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        booking = create_booking(
+            tenant_id=tenant_id,
+            data=serializer.validated_data,
+        )
+
+        out_serializer = PublicBookingDetailSerializer(booking)
+        response = Response(out_serializer.data, status=status.HTTP_201_CREATED)
+        response["Location"] = f"/api/v1/public/bookings/{booking.reference}"
+        response["ETag"] = booking.get_etag()
+        return response
+
+
+class PublicBookingDetailView(APIView):
+    """PUB-BKG-003: Retrieves confirmed booking summary by reference & access token."""
+
+    permission_classes = [HasCapability("lodging")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Get Booking Details",
+        responses={200: PublicBookingDetailSerializer, 404: dict},
+    )
+    def get(self, request: Request, reference: str) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        access_token = request.query_params.get("token") or request.META.get("HTTP_X_BOOKING_TOKEN")
+        booking = get_booking_by_reference_and_token(
+            tenant_id=tenant_id,
+            reference=reference,
+            access_token=access_token,
+        )
+        if not booking:
+            raise NotFoundError(f"Booking with reference '{reference}' not found.")
+
+        serializer = PublicBookingDetailSerializer(booking)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        response["ETag"] = booking.get_etag()
+        response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        return response
+
+
+class PublicTableReservationCreateView(APIView):
+    """PUB-DIN-004: Book dining table reservation for party size, date and slot."""
+
+    permission_classes = [HasCapability("tableReservations")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Book Table Reservation",
+        request=PublicTableReservationCreateSerializer,
+        responses={201: PublicTableReservationDetailSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        serializer = PublicTableReservationCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        reservation = create_table_reservation(
+            tenant_id=tenant_id,
+            data=serializer.validated_data,
+        )
+
+        out_serializer = PublicTableReservationDetailSerializer(reservation)
+        response = Response(out_serializer.data, status=status.HTTP_201_CREATED)
+        response["Location"] = f"/api/v1/public/dining/reservations/{reservation.reference}"
+        response["ETag"] = reservation.get_etag()
+        return response
+
+
+class PublicExperiencesListView(APIView):
+    """PUB-EXP-001: List curated experiences and retreat activities by category."""
+
+    permission_classes = [HasCapability("experiences")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="List Curated Experiences",
+        responses={200: PublicExperienceSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        category = request.query_params.get("category")
+        experiences = list_published_experiences(tenant_id, category=category)
+        serializer = PublicExperienceSerializer(experiences, many=True)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        # Compute collection ETag
+        etag_seed = "-".join(str(e.version) for e in experiences)
+        import hashlib
+
+        response["ETag"] = f'"{hashlib.sha256(etag_seed.encode()).hexdigest()[:16]}"'
+        response["Cache-Control"] = "public, max-age=300"
+        return response
+
+
+class PublicExperienceDetailView(APIView):
+    """PUB-EXP-002: Fetch full experience itinerary, inclusions, and duration."""
+
+    permission_classes = [HasCapability("experiences")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Get Experience Details",
+        responses={200: PublicExperienceSerializer},
+    )
+    def get(self, request: Request, slug: str) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        experience = get_published_experience_by_slug(tenant_id, slug)
+        if not experience:
+            raise NotFoundError(f"Experience '{slug}' not found.")
+
+        serializer = PublicExperienceSerializer(experience)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        response["ETag"] = experience.get_etag()
+        response["Cache-Control"] = "public, max-age=300"
         return response

@@ -1,5 +1,7 @@
 """Views for tenant admin operations (ADM-CAT-001)."""
 
+from typing import Any
+
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -8,6 +10,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.v1.admin.serializers import (
+    AdminBookingCheckInSerializer,
+    AdminBookingListItemSerializer,
     AdminKitchenOrderSerializer,
     AdminKitchenOrderStatusUpdateSerializer,
     AdminMenuItemCreateUpdateSerializer,
@@ -16,13 +20,29 @@ from api.v1.admin.serializers import (
     AdminRoomListItemSerializer,
     AdminRoomStatusUpdateSerializer,
     AdminRoomTypeSerializer,
+    AdminServiceCreateSerializer,
+    AdminServiceListItemSerializer,
+    AdminServicePublishSerializer,
+    AdminTableListItemSerializer,
+    AdminTableReservationCreateSerializer,
+    AdminTableReservationListItemSerializer,
+    AdminTableStatusUpdateSerializer,
 )
+from booking.selectors import get_booking_by_id, list_admin_bookings
+from booking.services import check_in_booking
 from catalog.selectors import (
     get_room_by_number,
+    get_service_by_id,
     list_admin_room_types,
     list_admin_rooms,
+    list_admin_services,
 )
-from catalog.services import create_room, update_room_status
+from catalog.services import (
+    create_room,
+    create_service,
+    publish_service,
+    update_room_status,
+)
 from core.concurrency.optimistic import check_optimistic_concurrency
 from core.errors.catalog import NotFoundError
 from core.pagination.cursor import Base64CursorPagination
@@ -30,13 +50,18 @@ from core.permissions.classes import HasCapability, HasPermission, IsAudience
 from dining.selectors import (
     get_kitchen_order_by_id,
     get_menu_item_by_id,
+    get_table_by_id,
     list_admin_menu_items,
+    list_admin_reservations,
+    list_admin_tables,
     list_kitchen_orders,
 )
 from dining.services import (
     create_menu_item,
+    create_table_reservation,
     update_kitchen_order_status,
     update_menu_item,
+    update_table_status,
 )
 from identity.authentication import AdminSessionAuthentication
 
@@ -364,3 +389,346 @@ class AdminKitchenOrderStatusUpdateView(APIView):
         res = Response(out_serializer.data, status=status.HTTP_200_OK)
         res["ETag"] = updated_order.get_etag()
         return res
+
+
+class AdminBookingsView(APIView):
+    """ADM-BKG-001: Staff view listing hotel bookings with status and date filters."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("lodging"),
+        HasPermission("bookings:read"),
+    ]
+
+    @extend_schema(
+        summary="List Hotel Bookings",
+        responses={200: AdminBookingListItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        status_filter = request.query_params.get("status")
+        room_type_id = request.query_params.get("roomTypeId")
+        start_date = request.query_params.get("startDate")
+        end_date = request.query_params.get("endDate")
+
+        qs = list_admin_bookings(
+            tenant_id=tenant_id,
+            status_filter=status_filter,
+            room_type_id=room_type_id,
+            start_date=start_date,  # type: ignore[arg-type]
+            end_date=end_date,  # type: ignore[arg-type]
+        )
+
+        paginator = Base64CursorPagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+
+        if page is None:
+            serializer = AdminBookingListItemSerializer(qs, many=True)
+            return Response({"items": serializer.data, "nextCursor": None, "hasMore": False})
+
+        serializer = AdminBookingListItemSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+
+
+class AdminBookingCheckInView(APIView):
+    """ADM-BKG-004: Front desk guest check-in arrival ceremony assigning physical room."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("lodging"),
+        HasPermission("bookings:write"),
+    ]
+
+    @extend_schema(
+        summary="Check In Booking Guest",
+        request=AdminBookingCheckInSerializer,
+        responses={200: AdminBookingListItemSerializer},
+    )
+    def post(self, request: Request, id: str) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        booking = get_booking_by_id(tenant_id, id)
+        if not booking:
+            raise NotFoundError(f"Booking '{id}' not found.")
+
+        # Optimistic concurrency check (If-Match)
+        check_optimistic_concurrency(booking, request)
+
+        serializer = AdminBookingCheckInSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        actor_id = str(request.user.id)
+        room_id = serializer.validated_data["room_id"]
+        updated_booking = check_in_booking(
+            booking=booking,
+            room_id=room_id,
+            actor_id=actor_id,
+        )
+
+        out_serializer = AdminBookingListItemSerializer(updated_booking)
+        res = Response(out_serializer.data, status=status.HTTP_200_OK)
+        res["ETag"] = updated_booking.get_etag()
+        return res
+
+
+class AdminTablesView(APIView):
+    """ADM-TAB-001: Staff view listing physical restaurant tables, capacity and statuses."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("tableReservations"),
+        HasPermission("tables:read"),
+    ]
+
+    @extend_schema(
+        summary="List Restaurant Tables",
+        responses={200: AdminTableListItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        station = request.query_params.get("station")
+        status_filter = request.query_params.get("status")
+        tables = list_admin_tables(
+            tenant_id=tenant_id,
+            station=station,
+            status_filter=status_filter,
+        )
+
+        serializer = AdminTableListItemSerializer(tables, many=True)
+        return Response({"items": serializer.data, "count": len(tables)}, status=status.HTTP_200_OK)
+
+
+class AdminTableStatusUpdateView(APIView):
+    """ADM-TAB-002: Update table occupancy state (Available, Occupied, Reserved)."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("tableReservations"),
+        HasPermission("tables:write"),
+    ]
+
+    @extend_schema(
+        summary="Update Table Status",
+        request=AdminTableStatusUpdateSerializer,
+        responses={200: AdminTableListItemSerializer},
+    )
+    def patch(self, request: Request, id: str) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        table = get_table_by_id(tenant_id, id)
+        if not table:
+            raise NotFoundError(f"Dining table '{id}' not found.")
+
+        # Optimistic concurrency check (If-Match)
+        check_optimistic_concurrency(table, request)
+
+        serializer = AdminTableStatusUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        actor_id = str(request.user.id)
+        new_status = serializer.validated_data["status"]
+        updated_table = update_table_status(
+            table=table,
+            new_status=new_status,
+            actor_id=actor_id,
+        )
+
+        out_serializer = AdminTableListItemSerializer(updated_table)
+        res = Response(out_serializer.data, status=status.HTTP_200_OK)
+        res["ETag"] = updated_table.get_etag()
+        return res
+
+
+class AdminTableReservationsView(APIView):
+    """ADM-TAB-003 & ADM-TAB-004: Scheduled dining table reservations."""
+
+    authentication_classes = [AdminSessionAuthentication]
+
+    def get_permissions(self) -> list[Any]:
+        perms: list[Any] = [
+            IsAuthenticated(),
+            IsAudience("admin")(),
+            HasCapability("tableReservations")(),
+        ]
+        if self.request.method == "POST":
+            perms.append(HasPermission("reservations:write")())
+        else:
+            perms.append(HasPermission("reservations:read")())
+        return perms
+
+    @extend_schema(
+        summary="List Table Reservations",
+        responses={200: AdminTableReservationListItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        date_filter = request.query_params.get("date")
+        status_filter = request.query_params.get("status")
+
+        qs = list_admin_reservations(
+            tenant_id=tenant_id,
+            date_filter=date_filter,  # type: ignore[arg-type]
+            status_filter=status_filter,
+        )
+
+        paginator = Base64CursorPagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+
+        if page is None:
+            serializer = AdminTableReservationListItemSerializer(qs, many=True)
+            return Response({"items": serializer.data, "nextCursor": None, "hasMore": False})
+
+        serializer = AdminTableReservationListItemSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+
+    @extend_schema(
+        summary="Create Table Reservation",
+        request=AdminTableReservationCreateSerializer,
+        responses={201: AdminTableReservationListItemSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        serializer = AdminTableReservationCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        actor_id = str(request.user.id)
+        reservation = create_table_reservation(
+            tenant_id=tenant_id,
+            data=serializer.validated_data,
+            actor_id=actor_id,
+        )
+
+        out_serializer = AdminTableReservationListItemSerializer(reservation)
+        res = Response(out_serializer.data, status=status.HTTP_201_CREATED)
+        res["ETag"] = reservation.get_etag()
+        return res
+
+
+class AdminServicesListView(APIView):
+    """ADM-SRV-001 & ADM-SRV-002: Service / experience offerings catalog for admin staff."""
+
+    authentication_classes = [AdminSessionAuthentication]
+
+    def get_permissions(self) -> list[Any]:
+        perms: list[Any] = [
+            IsAuthenticated(),
+            IsAudience("admin")(),
+            HasCapability("experiences")(),
+        ]
+        if self.request.method == "POST":
+            perms.append(HasPermission("services:write")())
+        else:
+            perms.append(HasPermission("services:read")())
+        return perms
+
+    @extend_schema(
+        summary="List Services Catalog",
+        responses={200: AdminServiceListItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+        category = request.query_params.get("category")
+        services = list_admin_services(tenant_id, category=category)
+        serializer = AdminServiceListItemSerializer(services, many=True)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        etag_seed = "-".join(str(s.version) for s in services)
+        import hashlib
+
+        response["ETag"] = f'"{hashlib.sha256(etag_seed.encode()).hexdigest()[:16]}"'
+        return response
+
+    @extend_schema(
+        summary="Create Service Offering",
+        request=AdminServiceCreateSerializer,
+        responses={201: AdminServiceListItemSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+        serializer = AdminServiceCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+        price_kes = data.pop("priceKes", None)
+        if price_kes is not None and not data.get("base_price_minor"):
+            data["base_price_minor"] = price_kes * 100
+
+        created = create_service(
+            tenant_id=tenant_id,
+            data=data,
+            actor_id=str(request.user.id),
+        )
+
+        out_serializer = AdminServiceListItemSerializer(created)
+        response = Response(out_serializer.data, status=status.HTTP_201_CREATED)
+        response["ETag"] = created.get_etag()
+        return response
+
+
+class AdminServicePublishView(APIView):
+    """ADM-SRV-003: Toggle or update service published status."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("experiences"),
+        HasPermission("services:write"),
+    ]
+
+    @extend_schema(
+        summary="Publish or Unpublish Service",
+        request=AdminServicePublishSerializer,
+        responses={200: AdminServiceListItemSerializer},
+    )
+    def post(self, request: Request, id: Any) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+        service = get_service_by_id(tenant_id, id)
+        if not service:
+            raise NotFoundError(f"Service '{id}' not found.")
+
+        check_optimistic_concurrency(service, request)
+
+        serializer = AdminServicePublishSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        publish_val = serializer.validated_data.get("publish", True)
+
+        updated = publish_service(
+            experience=service,
+            publish=publish_val,
+            actor_id=str(request.user.id),
+        )
+
+        out_serializer = AdminServiceListItemSerializer(updated)
+        response = Response(out_serializer.data, status=status.HTTP_200_OK)
+        response["ETag"] = updated.get_etag()
+        return response

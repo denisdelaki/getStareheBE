@@ -185,3 +185,202 @@ class AdminKitchenOrderStatusUpdateSerializer(serializers.Serializer[Any]):
             "cancelled",
         ],
     )
+
+
+class AdminBookingListItemSerializer(serializers.Serializer[Any]):
+    """ADM-BKG-001: Staff view of hotel stay reservations."""
+
+    id = serializers.UUIDField()
+    reference = serializers.CharField()
+    status = serializers.CharField()
+    roomTitle = serializers.CharField(source="room_title")
+    roomNumber = serializers.SerializerMethodField()
+    guestName = serializers.SerializerMethodField()
+    guestEmail = serializers.CharField(source="guest_email")
+    guestPhone = serializers.CharField(source="guest_phone")
+    checkIn = serializers.DateField(source="check_in")
+    checkOut = serializers.DateField(source="check_out")
+    nights = serializers.IntegerField()
+    adults = serializers.IntegerField()
+    children = serializers.IntegerField()
+    totalMinor = serializers.IntegerField(source="total_minor")
+    currency = serializers.CharField()
+    createdAt = serializers.DateTimeField(source="created_at")
+    version = serializers.IntegerField()
+
+    def get_roomNumber(self, obj: Any) -> str:
+        assigned = getattr(obj, "assigned_room", None)
+        return str(assigned.room_number) if assigned else ""
+
+    def get_guestName(self, obj: Any) -> str:
+        first = getattr(obj, "guest_first_name", "")
+        last = getattr(obj, "guest_last_name", "")
+        return f"{first} {last}".strip()
+
+
+class AdminBookingCheckInSerializer(serializers.Serializer[Any]):
+    """ADM-BKG-004: Check-in arrival ceremony payload assigning physical room."""
+
+    roomId = serializers.UUIDField(source="room_id")
+
+
+class AdminTableListItemSerializer(serializers.Serializer[Any]):
+    """ADM-TAB-001: Staff view of restaurant table inventory."""
+
+    id = serializers.UUIDField()
+    tableNumber = serializers.CharField(source="table_number")
+    capacity = serializers.IntegerField()
+    station = serializers.CharField()
+    status = serializers.CharField()
+    qrToken = serializers.CharField(source="qr_token")
+    isActive = serializers.BooleanField(source="is_active")
+    version = serializers.IntegerField()
+
+
+class AdminTableStatusUpdateSerializer(serializers.Serializer[Any]):
+    """ADM-TAB-002: Update table occupancy status."""
+
+    status = serializers.ChoiceField(choices=["available", "occupied", "reserved"])
+
+
+class AdminTableReservationListItemSerializer(serializers.Serializer[Any]):
+    """ADM-TAB-003: Staff view of scheduled dining table reservations."""
+
+    id = serializers.UUIDField()
+    reference = serializers.CharField()
+    status = serializers.CharField()
+    tableNumber = serializers.SerializerMethodField()
+    customerName = serializers.CharField(source="customer_name")
+    customerEmail = serializers.CharField(source="customer_email")
+    customerPhone = serializers.CharField(source="customer_phone")
+    reservationDate = serializers.DateField(source="reservation_date")
+    slot = serializers.CharField()
+    partySize = serializers.IntegerField(source="party_size")
+    seatingArea = serializers.CharField(source="seating_area")
+    specialRequests = serializers.CharField(source="special_requests")
+    createdAt = serializers.DateTimeField(source="created_at")
+    version = serializers.IntegerField()
+
+    def get_tableNumber(self, obj: Any) -> str:
+        table = getattr(obj, "table", None)
+        return str(table.table_number) if table else ""
+
+
+class AdminTableReservationCreateSerializer(serializers.Serializer[Any]):
+    """ADM-TAB-004: Create scheduled table reservation by staff."""
+
+    customerName = serializers.CharField(source="customer_name", max_length=255)
+    customerEmail = serializers.EmailField(source="customer_email")
+    customerPhone = serializers.CharField(
+        source="customer_phone",
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=50,
+    )
+    reservationDate = serializers.DateField(source="reservation_date")
+    slot = serializers.CharField(max_length=50)
+    partySize = serializers.IntegerField(source="party_size", default=2, min_value=1)
+    seatingArea = serializers.CharField(
+        source="seating_area",
+        required=False,
+        default="main_dining",
+        max_length=50,
+    )
+    specialRequests = serializers.CharField(
+        source="special_requests",
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+    tableId = serializers.UUIDField(
+        source="table_id",
+        required=False,
+        allow_null=True,
+        default=None,
+    )
+
+
+class AdminServiceListItemSerializer(serializers.Serializer[Any]):
+    """ADM-SRV-001: Staff view of catalog service/experience item."""
+
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    category = serializers.CharField()
+    tag = serializers.CharField()
+    headline = serializers.CharField()
+    description = serializers.CharField()
+    fullDescription = serializers.CharField(source="full_description")
+    duration = serializers.CharField()
+    priceKes = serializers.SerializerMethodField()
+    price = serializers.SerializerMethodField()
+    basePriceMinor = serializers.IntegerField(source="base_price_minor")
+    currency = serializers.CharField()
+    priceDisplay = serializers.SerializerMethodField()
+    imageUrl = serializers.CharField(source="image_url")
+    imageAlt = serializers.CharField(source="image_alt")
+    inclusions = serializers.ListField(child=serializers.CharField())
+    schedule = serializers.CharField()
+    location = serializers.CharField()
+    status = serializers.CharField()
+    isPublished = serializers.BooleanField(source="is_published")
+    visibility = serializers.SerializerMethodField()
+    sortOrder = serializers.IntegerField(source="sort_order")
+    version = serializers.IntegerField()
+
+    def get_priceKes(self, obj: Any) -> int:
+        return int(obj.base_price_minor // 100) if obj.base_price_minor else 0
+
+    def get_price(self, obj: Any) -> int:
+        return int(obj.base_price_minor // 100) if obj.base_price_minor else 0
+
+    def get_priceDisplay(self, obj: Any) -> str:
+        if obj.price_display:
+            return str(obj.price_display)
+        kes = int(obj.base_price_minor // 100) if obj.base_price_minor else 0
+        return f"KES {kes:,}"
+
+    def get_visibility(self, obj: Any) -> str:
+        return "Active" if obj.is_published else "Draft"
+
+
+class AdminServiceCreateSerializer(serializers.Serializer[Any]):
+    """ADM-SRV-002: Create service / spa / transfer offering."""
+
+    name = serializers.CharField(max_length=255)
+    slug = serializers.SlugField(max_length=255)
+    category = serializers.CharField(max_length=100, default="Experiences")
+    tag = serializers.CharField(required=False, allow_blank=True, default="", max_length=50)
+    headline = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    fullDescription = serializers.CharField(
+        source="full_description", required=False, allow_blank=True, default=""
+    )
+    duration = serializers.CharField(required=False, allow_blank=True, default="", max_length=100)
+    priceKes = serializers.IntegerField(required=False, default=0)
+    basePriceMinor = serializers.IntegerField(source="base_price_minor", required=False, default=0)
+    currency = serializers.CharField(required=False, default="KES", max_length=3)
+    priceDisplay = serializers.CharField(
+        source="price_display", required=False, allow_blank=True, default="", max_length=100
+    )
+    imageUrl = serializers.CharField(
+        source="image_url", required=False, allow_blank=True, default="", max_length=500
+    )
+    imageAlt = serializers.CharField(
+        source="image_alt", required=False, allow_blank=True, default="", max_length=255
+    )
+    inclusions = serializers.ListField(child=serializers.CharField(), required=False, default=list)
+    schedule = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
+    location = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
+    status = serializers.ChoiceField(
+        choices=["draft", "published", "archived"], required=False, default="draft"
+    )
+    isPublished = serializers.BooleanField(source="is_published", required=False, default=False)
+    sortOrder = serializers.IntegerField(source="sort_order", required=False, default=0)
+
+
+class AdminServicePublishSerializer(serializers.Serializer[Any]):
+    """ADM-SRV-003: Toggle or update service published status."""
+
+    publish = serializers.BooleanField(required=False, default=True)

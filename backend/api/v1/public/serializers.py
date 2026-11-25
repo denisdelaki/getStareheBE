@@ -206,3 +206,215 @@ class PublicOrderDetailSerializer(serializers.Serializer[Any]):
     version = serializers.IntegerField()
     createdAt = serializers.DateTimeField(source="created_at")
     updatedAt = serializers.DateTimeField(source="updated_at")
+
+
+class PublicStayPricingSerializer(serializers.Serializer[Any]):
+    """Standardized stay pricing breakdown (Known Problem 1)."""
+
+    nightlyRateMinor = serializers.IntegerField()
+    nights = serializers.IntegerField()
+    roomTotalMinor = serializers.IntegerField()
+    addOnsTotalMinor = serializers.IntegerField()
+    taxMinor = serializers.IntegerField()
+    totalAmountMinor = serializers.IntegerField()
+    currency = serializers.CharField()
+    displayTotal = serializers.CharField()
+
+
+class PublicBookingGuestsInputSerializer(serializers.Serializer[Any]):
+    adults = serializers.IntegerField(default=1, min_value=1)
+    children = serializers.IntegerField(default=0, min_value=0)
+
+
+class PublicBookingQuoteInputSerializer(serializers.Serializer[Any]):
+    """PUB-BKG-001: Input for calculating stay quotation."""
+
+    roomSlug = serializers.CharField(source="room_slug")
+    checkIn = serializers.DateField(source="check_in")
+    checkOut = serializers.DateField(source="check_out")
+    guests = PublicBookingGuestsInputSerializer(required=False, default=dict)
+    addOns = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+        default=list,
+        source="add_ons",
+    )
+
+
+class PublicBookingQuoteOutputSerializer(serializers.Serializer[Any]):
+    """PUB-BKG-001: Authoritative stay quotation response."""
+
+    roomTitle = serializers.CharField()
+    roomSlug = serializers.CharField()
+    checkIn = serializers.CharField()
+    checkOut = serializers.CharField()
+    datesDisplay = serializers.CharField()
+    nights = serializers.IntegerField()
+    guests = serializers.DictField()
+    pricing = PublicStayPricingSerializer()
+
+
+class PublicGuestDetailsSerializer(serializers.Serializer[Any]):
+    firstName = serializers.CharField(source="first_name", max_length=100)
+    lastName = serializers.CharField(source="last_name", max_length=100)
+    email = serializers.EmailField()
+    phone = serializers.CharField(required=False, allow_blank=True, default="", max_length=50)
+    specialRequests = serializers.CharField(
+        source="special_requests",
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+
+
+class PublicBookingCreateSerializer(serializers.Serializer[Any]):
+    """PUB-BKG-002: Guest stay reservation hold/booking request."""
+
+    roomSlug = serializers.CharField(source="room_slug")
+    checkIn = serializers.DateField(source="check_in")
+    checkOut = serializers.DateField(source="check_out")
+    guests = PublicBookingGuestsInputSerializer(required=False, default=dict)
+    guestDetails = PublicGuestDetailsSerializer(source="guest_details")
+    addOns = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+        default=list,
+        source="add_ons",
+    )
+    payment = serializers.DictField(required=False, default=dict)
+
+
+class PublicBookingDetailSerializer(serializers.Serializer[Any]):
+    """PUB-BKG-002 & PUB-BKG-003: Confirmed booking summary."""
+
+    reference = serializers.CharField()
+    accessToken = serializers.CharField(source="access_token")
+    status = serializers.CharField()
+    roomTitle = serializers.CharField(source="room_title")
+    roomSlug = serializers.CharField(source="room_slug")
+    checkIn = serializers.DateField(source="check_in")
+    checkOut = serializers.DateField(source="check_out")
+    datesDisplay = serializers.SerializerMethodField()
+    nights = serializers.IntegerField()
+    guests = serializers.SerializerMethodField()
+    pricing = serializers.SerializerMethodField()
+    calendarInviteUrl = serializers.SerializerMethodField()
+    createdAt = serializers.DateTimeField(source="created_at")
+    version = serializers.IntegerField()
+
+    def get_datesDisplay(self, obj: Any) -> str:
+        check_in = getattr(obj, "check_in", None)
+        check_out = getattr(obj, "check_out", None)
+        if not check_in or not check_out:
+            return ""
+        return f"{check_in.strftime('%d %b %Y')} – {check_out.strftime('%d %b %Y')}"
+
+    def get_guests(self, obj: Any) -> dict[str, Any]:
+        adults = getattr(obj, "adults", 1)
+        children = getattr(obj, "children", 0)
+        display = f"{adults} adults" if children == 0 else f"{adults} adults, {children} children"
+        return {"adults": adults, "children": children, "display": display}
+
+    def get_pricing(self, obj: Any) -> dict[str, Any]:
+        total = getattr(obj, "total_minor", 0)
+        currency = getattr(obj, "currency", "KES")
+        return {
+            "nightlyRateMinor": getattr(obj, "nightly_rate_minor", 0),
+            "nights": getattr(obj, "nights", 1),
+            "roomTotalMinor": getattr(obj, "room_total_minor", 0),
+            "addOnsTotalMinor": getattr(obj, "add_ons_total_minor", 0),
+            "taxMinor": getattr(obj, "tax_minor", 0),
+            "totalAmountMinor": total,
+            "currency": currency,
+            "displayTotal": f"{currency} {total / 100:,.0f}",
+        }
+
+    def get_calendarInviteUrl(self, obj: Any) -> str:
+        ref = getattr(obj, "reference", "")
+        return f"/api/v1/public/bookings/{ref}/calendar.ics"
+
+
+class PublicTableReservationCreateSerializer(serializers.Serializer[Any]):
+    """PUB-DIN-004: Guest table reservation booking payload."""
+
+    customerName = serializers.CharField(source="customer_name", max_length=255)
+    customerEmail = serializers.EmailField(source="customer_email")
+    customerPhone = serializers.CharField(
+        source="customer_phone",
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=50,
+    )
+    reservationDate = serializers.DateField(source="reservation_date")
+    slot = serializers.CharField(max_length=50)
+    partySize = serializers.IntegerField(source="party_size", default=2, min_value=1)
+    seatingArea = serializers.CharField(
+        source="seating_area",
+        required=False,
+        default="main_dining",
+        max_length=50,
+    )
+    specialRequests = serializers.CharField(
+        source="special_requests",
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+    tableId = serializers.UUIDField(
+        source="table_id",
+        required=False,
+        allow_null=True,
+        default=None,
+    )
+
+
+class PublicTableReservationDetailSerializer(serializers.Serializer[Any]):
+    """PUB-DIN-004: Confirmed dining table reservation details."""
+
+    id = serializers.UUIDField()
+    reference = serializers.CharField()
+    accessToken = serializers.CharField(source="access_token")
+    status = serializers.CharField()
+    reservationDate = serializers.DateField(source="reservation_date")
+    slot = serializers.CharField()
+    partySize = serializers.IntegerField(source="party_size")
+    seatingArea = serializers.CharField(source="seating_area")
+    tableNumber = serializers.SerializerMethodField()
+    customerName = serializers.CharField(source="customer_name")
+    createdAt = serializers.DateTimeField(source="created_at")
+    version = serializers.IntegerField()
+
+    def get_tableNumber(self, obj: Any) -> str:
+        table = getattr(obj, "table", None)
+        return str(table.table_number) if table else ""
+
+
+class PublicExperienceSerializer(serializers.Serializer[Any]):
+    """PUB-EXP-001 & PUB-EXP-002: Curated experiences and retreat activities."""
+
+    id = serializers.UUIDField()
+    slug = serializers.CharField()
+    title = serializers.CharField(source="name")
+    category = serializers.CharField()
+    tag = serializers.CharField()
+    headline = serializers.CharField()
+    description = serializers.CharField()
+    fullDescription = serializers.CharField(source="full_description")
+    duration = serializers.CharField()
+    priceKes = serializers.SerializerMethodField()
+    priceDisplay = serializers.SerializerMethodField()
+    imageUrl = serializers.CharField(source="image_url")
+    imageAlt = serializers.CharField(source="image_alt")
+    inclusions = serializers.ListField(child=serializers.CharField())
+    schedule = serializers.CharField()
+    location = serializers.CharField()
+
+    def get_priceKes(self, obj: Any) -> int:
+        return int(obj.base_price_minor // 100) if obj.base_price_minor else 0
+
+    def get_priceDisplay(self, obj: Any) -> str:
+        if obj.price_display:
+            return str(obj.price_display)
+        kes = int(obj.base_price_minor // 100) if obj.base_price_minor else 0
+        return f"KES {kes:,}"

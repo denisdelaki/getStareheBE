@@ -194,7 +194,17 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
-        "RoomStatusEnum": "catalog.models.Room.STATUS_CHOICES",
+        "RoomStatusEnum": [
+            "available",
+            "occupied",
+            "cleaning",
+            "maintenance",
+            "out_of_order",
+        ],
+        "ExperienceStatusEnum": "catalog.models.Experience.STATUS_CHOICES",
+        "BookingStatusEnum": "booking.models.Booking.STATUS_CHOICES",
+        "DiningTableStatusEnum": "dining.models.DiningTable.STATUS_CHOICES",
+        "TableReservationStatusEnum": "dining.models.TableReservation.STATUS_CHOICES",
         "KitchenOrderStatusEnum": [
             "received",
             "preparing",

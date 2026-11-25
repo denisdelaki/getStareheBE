@@ -1,11 +1,18 @@
 """Dining query selectors (read-only queries)."""
 
+from datetime import date
 from typing import cast
 from uuid import UUID
 
 from django.db.models import QuerySet
 
-from dining.models import DiningOrder, DiningTable, MenuCategory, MenuItem
+from dining.models import (
+    DiningOrder,
+    DiningTable,
+    MenuCategory,
+    MenuItem,
+    TableReservation,
+)
 
 
 def list_public_menu(tenant_id: UUID | str) -> list[dict[str, object]]:
@@ -149,3 +156,67 @@ def list_kitchen_orders(
         qs = qs.filter(items__station=station).distinct()
 
     return qs.order_by("created_at")
+
+
+def list_admin_tables(
+    tenant_id: UUID | str,
+    station: str | None = None,
+    status_filter: str | None = None,
+) -> QuerySet[DiningTable]:
+    """ADM-TAB-001: Staff view listing physical restaurant tables, capacity and statuses."""
+    qs = DiningTable.objects.filter(tenant_id=tenant_id, is_active=True)
+    if station:
+        qs = qs.filter(station=station)
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+    return qs.order_by("table_number")
+
+
+def get_table_by_id(tenant_id: UUID | str, table_id: UUID | str) -> DiningTable | None:
+    """Retrieves physical table by UUID."""
+    return cast(
+        DiningTable | None,
+        DiningTable.objects.filter(tenant_id=tenant_id, id=table_id).first(),
+    )
+
+
+def list_admin_reservations(
+    tenant_id: UUID | str,
+    date_filter: date | None = None,
+    status_filter: str | None = None,
+) -> QuerySet[TableReservation]:
+    """ADM-TAB-003: Staff view listing scheduled dining table reservations."""
+    qs = TableReservation.objects.select_related("table").filter(tenant_id=tenant_id)
+    if date_filter:
+        qs = qs.filter(reservation_date=date_filter)
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+    return qs.order_by("-reservation_date", "slot")
+
+
+def get_reservation_by_reference_and_token(
+    tenant_id: UUID | str,
+    reference: str,
+    access_token: str | None = None,
+) -> TableReservation | None:
+    """PUB-DIN-004: Public lookup of dining reservation by reference and unguessable token."""
+    qs = TableReservation.objects.select_related("table").filter(
+        tenant_id=tenant_id,
+        reference=reference,
+    )
+    if access_token:
+        qs = qs.filter(access_token=access_token)
+    return cast(TableReservation | None, qs.first())
+
+
+def get_reservation_by_id(
+    tenant_id: UUID | str,
+    reservation_id: UUID | str,
+) -> TableReservation | None:
+    """Retrieves single table reservation by UUID."""
+    return cast(
+        TableReservation | None,
+        TableReservation.objects.select_related("table")
+        .filter(tenant_id=tenant_id, id=reservation_id)
+        .first(),
+    )

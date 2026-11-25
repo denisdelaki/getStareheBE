@@ -94,3 +94,63 @@ class Room(TenantOwnedModel, ConcurrentUpdateMixin):
 
     def __str__(self) -> str:
         return f"Room {self.room_number} ({self.status})"
+
+
+class Experience(TenantOwnedModel, ConcurrentUpdateMixin):
+    """
+    Curated experience, retreat activity, or service item:
+    - Tenant-isolated and protected by PostgreSQL RLS.
+    - Concurrent updates checked via optimistic versioning (ETag / If-Match).
+    - Price stored in minor currency units (base_price_minor).
+    - Status: draft, published, archived.
+    """
+
+    STATUS_CHOICES = (
+        ("draft", "Draft"),
+        ("published", "Published"),
+        ("archived", "Archived"),
+    )
+
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255)
+    category = models.CharField(max_length=100, default="Experiences", db_index=True)
+    tag = models.CharField(max_length=50, blank=True, default="")
+    headline = models.CharField(max_length=255, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    full_description = models.TextField(blank=True, default="")
+    duration = models.CharField(max_length=100, blank=True, default="")
+    base_price_minor = models.BigIntegerField(default=0)
+    currency = models.CharField(max_length=3, default="KES")
+    price_display = models.CharField(max_length=100, blank=True, default="")
+    image_url = models.CharField(max_length=500, blank=True, default="")
+    image_alt = models.CharField(max_length=255, blank=True, default="")
+    inclusions = models.JSONField(default=list, blank=True)
+    schedule = models.CharField(max_length=255, blank=True, default="")
+    location = models.CharField(max_length=255, blank=True, default="")
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="draft",
+        db_index=True,
+    )
+    is_published = models.BooleanField(default=False, db_index=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "catalog_experiences"
+        ordering = ["sort_order", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "slug"],
+                name="unique_tenant_experience_slug",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tenant_id", "is_published", "category"]),
+            models.Index(fields=["tenant_id", "status"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.slug})"

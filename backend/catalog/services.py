@@ -5,7 +5,7 @@ from uuid import UUID
 
 from django.db import transaction
 
-from catalog.models import Room, RoomType
+from catalog.models import Experience, Room, RoomType
 from core.audit.services import record_audit_event
 
 
@@ -132,3 +132,81 @@ def update_room_status(
             changes={"old_status": old_status, "new_status": new_status, "version": room.version},
         )
         return room
+
+
+def create_service(
+    tenant_id: UUID | str,
+    data: dict[str, Any],
+    actor_id: str | None = None,
+) -> Experience:
+    """Creates a new service / experience offering in tenant catalog."""
+    with transaction.atomic():
+        status = data.get("status", "draft")
+        is_published = data.get("is_published", status == "published")
+        if is_published and status == "draft":
+            status = "published"
+
+        experience = cast(
+            Experience,
+            Experience.objects.create(
+                tenant_id=tenant_id,
+                name=data["name"],
+                slug=data["slug"],
+                category=data.get("category", "Experiences"),
+                tag=data.get("tag", ""),
+                headline=data.get("headline", ""),
+                description=data.get("description", ""),
+                full_description=data.get("full_description", ""),
+                duration=data.get("duration", ""),
+                base_price_minor=data.get("base_price_minor", 0),
+                currency=data.get("currency", "KES"),
+                price_display=data.get("price_display", ""),
+                image_url=data.get("image_url", ""),
+                image_alt=data.get("image_alt", ""),
+                inclusions=data.get("inclusions", []),
+                schedule=data.get("schedule", ""),
+                location=data.get("location", ""),
+                status=status,
+                is_published=is_published,
+                sort_order=data.get("sort_order", 0),
+            ),
+        )
+
+        record_audit_event(
+            tenant_id=str(tenant_id),
+            action="catalog.service.created",
+            user_id=actor_id,
+            resource_type="Experience",
+            resource_id=str(experience.id),
+            changes={"slug": experience.slug, "name": experience.name, "status": experience.status},
+        )
+        return experience
+
+
+def publish_service(
+    experience: Experience,
+    publish: bool = True,
+    actor_id: str | None = None,
+) -> Experience:
+    """Toggles or sets the published status of an experience / service offering."""
+    with transaction.atomic():
+        old_status = experience.status
+        experience.is_published = publish
+        experience.status = "published" if publish else "draft"
+        experience.version += 1
+        experience.save(update_fields=["is_published", "status", "version", "updated_at"])
+
+        record_audit_event(
+            tenant_id=str(experience.tenant_id),
+            action="catalog.service.published",
+            user_id=actor_id,
+            resource_type="Experience",
+            resource_id=str(experience.id),
+            changes={
+                "old_status": old_status,
+                "new_status": experience.status,
+                "is_published": experience.is_published,
+                "version": experience.version,
+            },
+        )
+        return experience

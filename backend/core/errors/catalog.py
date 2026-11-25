@@ -33,6 +33,7 @@ class ErrorCode(StrEnum):
     # 409 Conflict
     CONFLICT = "CONFLICT"
     IDEMPOTENCY_CONFLICT = "IDEMPOTENCY_CONFLICT"
+    ROOM_UNAVAILABLE = "ROOM_UNAVAILABLE"
 
     # 412 Precondition Failed
     PRECONDITION_FAILED = "PRECONDITION_FAILED"
@@ -106,6 +107,11 @@ class IdempotencyConflictError(ConflictError):
 
 class VersionConflictError(ConflictError):
     default_detail = "Resource version conflict detected. Re-fetch resource with fresh ETag."
+
+
+class RoomUnavailableError(ConflictError):
+    default_code = ErrorCode.ROOM_UNAVAILABLE
+    default_detail = "Requested room type is sold out for the selected dates."
 
 
 class PreconditionFailedError(BaseAPIException):

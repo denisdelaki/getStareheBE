@@ -3,6 +3,8 @@
 from django.urls import path
 
 from api.v1.admin.views import (
+    AdminBookingCheckInView,
+    AdminBookingsView,
     AdminKitchenOrderStatusUpdateView,
     AdminKitchenOrdersView,
     AdminMenuItemDetailView,
@@ -10,6 +12,11 @@ from api.v1.admin.views import (
     AdminRoomsInventoryView,
     AdminRoomStatusUpdateView,
     AdminRoomTypesListView,
+    AdminServicePublishView,
+    AdminServicesListView,
+    AdminTableReservationsView,
+    AdminTableStatusUpdateView,
+    AdminTablesView,
 )
 
 urlpatterns = [
@@ -23,6 +30,32 @@ urlpatterns = [
     ),
     # Room types catalog (ADM-CAT-001)
     path("rooms/types", AdminRoomTypesListView.as_view(), name="admin-room-types-list"),
+    # Bookings listing (ADM-BKG-001)
+    path("bookings", AdminBookingsView.as_view(), name="admin-bookings-list"),
+    # Booking check-in ceremony (ADM-BKG-004)
+    path(
+        "bookings/<uuid:id>/check-in",
+        AdminBookingCheckInView.as_view(),
+        name="admin-booking-check-in",
+    ),
+    # Restaurant tables (ADM-TAB-001)
+    path("tables", AdminTablesView.as_view(), name="admin-tables-list"),
+    # Table status update (ADM-TAB-002)
+    path(
+        "tables/<uuid:id>/status",
+        AdminTableStatusUpdateView.as_view(),
+        name="admin-table-status-update",
+    ),
+    # Scheduled table reservations (ADM-TAB-003, ADM-TAB-004)
+    path("reservations", AdminTableReservationsView.as_view(), name="admin-reservations"),
+    # Services & Experiences catalog (ADM-SRV-001, ADM-SRV-002)
+    path("services", AdminServicesListView.as_view(), name="admin-services-list"),
+    # Service publish toggle (ADM-SRV-003)
+    path(
+        "services/<uuid:id>/publish",
+        AdminServicePublishView.as_view(),
+        name="admin-service-publish",
+    ),
     # Menu Items catalog (ADM-MNU-001, ADM-MNU-002)
     path("menu/items", AdminMenuItemsView.as_view(), name="admin-menu-items"),
     # Menu Item update (ADM-MNU-003)

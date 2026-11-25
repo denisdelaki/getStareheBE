@@ -4,6 +4,61 @@ info:
   version: 1.0.0
   description: Multi-Tenant Hospitality Modular Monolith REST API
 paths:
+  /api/v1/admin/bookings:
+    get:
+      operationId: api_v1_admin_bookings_list
+      description: 'ADM-BKG-001: Staff view listing hotel bookings with status and
+        date filters.'
+      summary: List Hotel Bookings
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminBookingListItem'
+          description: ''
+  /api/v1/admin/bookings/{id}/check-in:
+    post:
+      operationId: api_v1_admin_bookings_check_in_create
+      description: 'ADM-BKG-004: Front desk guest check-in arrival ceremony assigning
+        physical room.'
+      summary: Check In Booking Guest
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminBookingCheckInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminBookingCheckInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminBookingCheckInRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBookingListItem'
+          description: ''
   /api/v1/admin/kitchen/orders:
     get:
       operationId: api_v1_admin_kitchen_orders_list
@@ -141,6 +196,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminMenuItem'
           description: ''
+  /api/v1/admin/reservations:
+    get:
+      operationId: api_v1_admin_reservations_list
+      description: 'ADM-TAB-003 & ADM-TAB-004: Scheduled dining table reservations.'
+      summary: List Table Reservations
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminTableReservationListItem'
+          description: ''
+    post:
+      operationId: api_v1_admin_reservations_create
+      description: 'ADM-TAB-003 & ADM-TAB-004: Scheduled dining table reservations.'
+      summary: Create Table Reservation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminTableReservationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminTableReservationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminTableReservationCreateRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTableReservationListItem'
+          description: ''
   /api/v1/admin/rooms:
     get:
       operationId: api_v1_admin_rooms_list
@@ -240,6 +340,141 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AdminRoomType'
+          description: ''
+  /api/v1/admin/services:
+    get:
+      operationId: api_v1_admin_services_list
+      description: 'ADM-SRV-001 & ADM-SRV-002: Service / experience offerings catalog
+        for admin staff.'
+      summary: List Services Catalog
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminServiceListItem'
+          description: ''
+    post:
+      operationId: api_v1_admin_services_create
+      description: 'ADM-SRV-001 & ADM-SRV-002: Service / experience offerings catalog
+        for admin staff.'
+      summary: Create Service Offering
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminServiceCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminServiceCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminServiceCreateRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceListItem'
+          description: ''
+  /api/v1/admin/services/{id}/publish:
+    post:
+      operationId: api_v1_admin_services_publish_create
+      description: 'ADM-SRV-003: Toggle or update service published status.'
+      summary: Publish or Unpublish Service
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminServicePublishRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminServicePublishRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminServicePublishRequest'
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceListItem'
+          description: ''
+  /api/v1/admin/tables:
+    get:
+      operationId: api_v1_admin_tables_list
+      description: 'ADM-TAB-001: Staff view listing physical restaurant tables, capacity
+        and statuses.'
+      summary: List Restaurant Tables
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminTableListItem'
+          description: ''
+  /api/v1/admin/tables/{id}/status:
+    patch:
+      operationId: api_v1_admin_tables_status_partial_update
+      description: 'ADM-TAB-002: Update table occupancy state (Available, Occupied,
+        Reserved).'
+      summary: Update Table Status
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTableStatusUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTableStatusUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTableStatusUpdateRequest'
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTableListItem'
           description: ''
   /api/v1/member/profile:
     get:
@@ -404,6 +639,87 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/public/bookings:
+    post:
+      operationId: api_v1_public_bookings_create
+      description: 'PUB-BKG-002: Creates lodging stay reservation hold/booking.'
+      summary: Create Stay Reservation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBookingCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicBookingCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicBookingCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBookingDetail'
+          description: ''
+  /api/v1/public/bookings/{reference}:
+    get:
+      operationId: api_v1_public_bookings_retrieve
+      description: 'PUB-BKG-003: Retrieves confirmed booking summary by reference
+        & access token.'
+      summary: Get Booking Details
+      parameters:
+      - in: path
+        name: reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBookingDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/bookings/quote:
+    post:
+      operationId: api_v1_public_bookings_quote_create
+      description: 'PUB-BKG-001: Computes authoritative stay quotation with statutory
+        18% tax breakdown.'
+      summary: Calculate Stay Quotation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBookingQuoteInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicBookingQuoteInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicBookingQuoteInputRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBookingQuoteOutput'
+          description: ''
   /api/v1/public/dining/menu:
     get:
       operationId: api_v1_public_dining_menu_list
@@ -475,6 +791,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/public/dining/reservations:
+    post:
+      operationId: api_v1_public_dining_reservations_create
+      description: 'PUB-DIN-004: Book dining table reservation for party size, date
+        and slot.'
+      summary: Book Table Reservation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicTableReservationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicTableReservationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicTableReservationCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTableReservationDetail'
+          description: ''
   /api/v1/public/dining/tables/{qrToken}:
     get:
       operationId: api_v1_public_dining_tables_retrieve
@@ -502,6 +845,44 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/public/experiences:
+    get:
+      operationId: api_v1_public_experiences_list
+      description: 'PUB-EXP-001: List curated experiences and retreat activities by
+        category.'
+      summary: List Curated Experiences
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicExperience'
+          description: ''
+  /api/v1/public/experiences/{slug}:
+    get:
+      operationId: api_v1_public_experiences_retrieve
+      description: 'PUB-EXP-002: Fetch full experience itinerary, inclusions, and
+        duration.'
+      summary: Get Experience Details
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicExperience'
           description: ''
   /api/v1/public/rooms:
     get:
@@ -883,6 +1264,78 @@ paths:
           description: ''
 components:
   schemas:
+    AdminBookingCheckInRequest:
+      type: object
+      description: 'ADM-BKG-004: Check-in arrival ceremony payload assigning physical
+        room.'
+      properties:
+        roomId:
+          type: string
+          format: uuid
+      required:
+      - roomId
+    AdminBookingListItem:
+      type: object
+      description: 'ADM-BKG-001: Staff view of hotel stay reservations.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        roomTitle:
+          type: string
+        roomNumber:
+          type: string
+          readOnly: true
+        guestName:
+          type: string
+          readOnly: true
+        guestEmail:
+          type: string
+        guestPhone:
+          type: string
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        nights:
+          type: integer
+        adults:
+          type: integer
+        children:
+          type: integer
+        totalMinor:
+          type: integer
+        currency:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - adults
+      - checkIn
+      - checkOut
+      - children
+      - createdAt
+      - currency
+      - guestEmail
+      - guestName
+      - guestPhone
+      - id
+      - nights
+      - reference
+      - roomNumber
+      - roomTitle
+      - status
+      - totalMinor
+      - version
     AdminKitchenOrder:
       type: object
       description: 'ADM-KIT-001: Kitchen order ticket for Kanban board.'
@@ -1081,7 +1534,7 @@ components:
           maxLength: 50
         status:
           allOf:
-          - $ref: '#/components/schemas/Status596Enum'
+          - $ref: '#/components/schemas/RoomStatusEnum'
           default: available
         notes:
           type: string
@@ -1178,6 +1631,328 @@ components:
       - slug
       - updatedAt
       - version
+    AdminServiceCreateRequest:
+      type: object
+      description: 'ADM-SRV-002: Create service / spa / transfer offering.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        category:
+          type: string
+          minLength: 1
+          default: Experiences
+          maxLength: 100
+        tag:
+          type: string
+          default: ''
+          maxLength: 50
+        headline:
+          type: string
+          default: ''
+          maxLength: 255
+        description:
+          type: string
+          default: ''
+        fullDescription:
+          type: string
+          default: ''
+        duration:
+          type: string
+          default: ''
+          maxLength: 100
+        priceKes:
+          type: integer
+          default: 0
+        basePriceMinor:
+          type: integer
+          default: 0
+        currency:
+          type: string
+          minLength: 1
+          default: KES
+          maxLength: 3
+        priceDisplay:
+          type: string
+          default: ''
+          maxLength: 100
+        imageUrl:
+          type: string
+          default: ''
+          maxLength: 500
+        imageAlt:
+          type: string
+          default: ''
+          maxLength: 255
+        inclusions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        schedule:
+          type: string
+          default: ''
+          maxLength: 255
+        location:
+          type: string
+          default: ''
+          maxLength: 255
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AdminServiceCreateStatusEnum'
+          default: draft
+        isPublished:
+          type: boolean
+          default: false
+        sortOrder:
+          type: integer
+          default: 0
+      required:
+      - name
+      - slug
+    AdminServiceCreateStatusEnum:
+      enum:
+      - draft
+      - published
+      - archived
+      type: string
+      description: |-
+        * `draft` - draft
+        * `published` - published
+        * `archived` - archived
+    AdminServiceListItem:
+      type: object
+      description: 'ADM-SRV-001: Staff view of catalog service/experience item.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        tag:
+          type: string
+        headline:
+          type: string
+        description:
+          type: string
+        fullDescription:
+          type: string
+        duration:
+          type: string
+        priceKes:
+          type: integer
+          readOnly: true
+        price:
+          type: integer
+          readOnly: true
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        imageUrl:
+          type: string
+        imageAlt:
+          type: string
+        inclusions:
+          type: array
+          items:
+            type: string
+        schedule:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+        isPublished:
+          type: boolean
+        visibility:
+          type: string
+          readOnly: true
+        sortOrder:
+          type: integer
+        version:
+          type: integer
+      required:
+      - basePriceMinor
+      - category
+      - currency
+      - description
+      - duration
+      - fullDescription
+      - headline
+      - id
+      - imageAlt
+      - imageUrl
+      - inclusions
+      - isPublished
+      - location
+      - name
+      - price
+      - priceDisplay
+      - priceKes
+      - schedule
+      - slug
+      - sortOrder
+      - status
+      - tag
+      - version
+      - visibility
+    AdminServicePublishRequest:
+      type: object
+      description: 'ADM-SRV-003: Toggle or update service published status.'
+      properties:
+        publish:
+          type: boolean
+          default: true
+    AdminTableListItem:
+      type: object
+      description: 'ADM-TAB-001: Staff view of restaurant table inventory.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        tableNumber:
+          type: string
+        capacity:
+          type: integer
+        station:
+          type: string
+        status:
+          type: string
+        qrToken:
+          type: string
+        isActive:
+          type: boolean
+        version:
+          type: integer
+      required:
+      - capacity
+      - id
+      - isActive
+      - qrToken
+      - station
+      - status
+      - tableNumber
+      - version
+    AdminTableReservationCreateRequest:
+      type: object
+      description: 'ADM-TAB-004: Create scheduled table reservation by staff.'
+      properties:
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        customerEmail:
+          type: string
+          format: email
+          minLength: 1
+        customerPhone:
+          type: string
+          default: ''
+          maxLength: 50
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+          minLength: 1
+          maxLength: 50
+        partySize:
+          type: integer
+          minimum: 1
+          default: 2
+        seatingArea:
+          type: string
+          minLength: 1
+          default: main_dining
+          maxLength: 50
+        specialRequests:
+          type: string
+          default: ''
+        tableId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - customerEmail
+      - customerName
+      - reservationDate
+      - slot
+    AdminTableReservationListItem:
+      type: object
+      description: 'ADM-TAB-003: Staff view of scheduled dining table reservations.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        tableNumber:
+          type: string
+          readOnly: true
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+        partySize:
+          type: integer
+        seatingArea:
+          type: string
+        specialRequests:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - createdAt
+      - customerEmail
+      - customerName
+      - customerPhone
+      - id
+      - partySize
+      - reference
+      - reservationDate
+      - seatingArea
+      - slot
+      - specialRequests
+      - status
+      - tableNumber
+      - version
+    AdminTableStatusUpdateStatusEnum:
+      enum:
+      - available
+      - occupied
+      - reserved
+      type: string
+      description: |-
+        * `available` - available
+        * `occupied` - occupied
+        * `reserved` - reserved
     AuthSessionResponse:
       type: object
       properties:
@@ -1396,9 +2171,15 @@ components:
       description: 'ADM-ROM-003: Update room housekeeping / operational status.'
       properties:
         status:
-          $ref: '#/components/schemas/Status596Enum'
+          $ref: '#/components/schemas/RoomStatusEnum'
         notes:
           type: string
+    PatchedAdminTableStatusUpdateRequest:
+      type: object
+      description: 'ADM-TAB-002: Update table occupancy status.'
+      properties:
+        status:
+          $ref: '#/components/schemas/AdminTableStatusUpdateStatusEnum'
     PatchedMemberProfileUpdateRequest:
       type: object
       description: 'MBR-PRF-002: Member profile update request.'
@@ -1594,6 +2375,241 @@ components:
       - name
       - status
       - updatedAt
+    PublicBookingCreateRequest:
+      type: object
+      description: 'PUB-BKG-002: Guest stay reservation hold/booking request.'
+      properties:
+        roomSlug:
+          type: string
+          minLength: 1
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        guests:
+          $ref: '#/components/schemas/PublicBookingGuestsInputRequest'
+        guestDetails:
+          $ref: '#/components/schemas/PublicGuestDetailsRequest'
+        addOns:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        payment:
+          type: object
+          additionalProperties: {}
+      required:
+      - checkIn
+      - checkOut
+      - guestDetails
+      - roomSlug
+    PublicBookingDetail:
+      type: object
+      description: 'PUB-BKG-002 & PUB-BKG-003: Confirmed booking summary.'
+      properties:
+        reference:
+          type: string
+        accessToken:
+          type: string
+        status:
+          type: string
+        roomTitle:
+          type: string
+        roomSlug:
+          type: string
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        datesDisplay:
+          type: string
+          readOnly: true
+        nights:
+          type: integer
+        guests:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        pricing:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        calendarInviteUrl:
+          type: string
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - accessToken
+      - calendarInviteUrl
+      - checkIn
+      - checkOut
+      - createdAt
+      - datesDisplay
+      - guests
+      - nights
+      - pricing
+      - reference
+      - roomSlug
+      - roomTitle
+      - status
+      - version
+    PublicBookingGuestsInputRequest:
+      type: object
+      properties:
+        adults:
+          type: integer
+          minimum: 1
+          default: 1
+        children:
+          type: integer
+          minimum: 0
+          default: 0
+    PublicBookingQuoteInputRequest:
+      type: object
+      description: 'PUB-BKG-001: Input for calculating stay quotation.'
+      properties:
+        roomSlug:
+          type: string
+          minLength: 1
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        guests:
+          $ref: '#/components/schemas/PublicBookingGuestsInputRequest'
+        addOns:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - checkIn
+      - checkOut
+      - roomSlug
+    PublicBookingQuoteOutput:
+      type: object
+      description: 'PUB-BKG-001: Authoritative stay quotation response.'
+      properties:
+        roomTitle:
+          type: string
+        roomSlug:
+          type: string
+        checkIn:
+          type: string
+        checkOut:
+          type: string
+        datesDisplay:
+          type: string
+        nights:
+          type: integer
+        guests:
+          type: object
+          additionalProperties: {}
+        pricing:
+          $ref: '#/components/schemas/PublicStayPricing'
+      required:
+      - checkIn
+      - checkOut
+      - datesDisplay
+      - guests
+      - nights
+      - pricing
+      - roomSlug
+      - roomTitle
+    PublicExperience:
+      type: object
+      description: 'PUB-EXP-001 & PUB-EXP-002: Curated experiences and retreat activities.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        tag:
+          type: string
+        headline:
+          type: string
+        description:
+          type: string
+        fullDescription:
+          type: string
+        duration:
+          type: string
+        priceKes:
+          type: integer
+          readOnly: true
+        priceDisplay:
+          type: string
+          readOnly: true
+        imageUrl:
+          type: string
+        imageAlt:
+          type: string
+        inclusions:
+          type: array
+          items:
+            type: string
+        schedule:
+          type: string
+        location:
+          type: string
+      required:
+      - category
+      - description
+      - duration
+      - fullDescription
+      - headline
+      - id
+      - imageAlt
+      - imageUrl
+      - inclusions
+      - location
+      - priceDisplay
+      - priceKes
+      - schedule
+      - slug
+      - tag
+      - title
+    PublicGuestDetailsRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          minLength: 1
+        phone:
+          type: string
+          default: ''
+          maxLength: 50
+        specialRequests:
+          type: string
+          default: ''
+      required:
+      - email
+      - firstName
+      - lastName
     PublicMenuCategory:
       type: object
       description: 'PUB-DIN-001: Menu category grouping dishes for public diner view.'
@@ -1896,6 +2912,125 @@ components:
       - name
       - priceDisplay
       - slug
+    PublicStayPricing:
+      type: object
+      description: Standardized stay pricing breakdown (Known Problem 1).
+      properties:
+        nightlyRateMinor:
+          type: integer
+        nights:
+          type: integer
+        roomTotalMinor:
+          type: integer
+        addOnsTotalMinor:
+          type: integer
+        taxMinor:
+          type: integer
+        totalAmountMinor:
+          type: integer
+        currency:
+          type: string
+        displayTotal:
+          type: string
+      required:
+      - addOnsTotalMinor
+      - currency
+      - displayTotal
+      - nightlyRateMinor
+      - nights
+      - roomTotalMinor
+      - taxMinor
+      - totalAmountMinor
+    PublicTableReservationCreateRequest:
+      type: object
+      description: 'PUB-DIN-004: Guest table reservation booking payload.'
+      properties:
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        customerEmail:
+          type: string
+          format: email
+          minLength: 1
+        customerPhone:
+          type: string
+          default: ''
+          maxLength: 50
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+          minLength: 1
+          maxLength: 50
+        partySize:
+          type: integer
+          minimum: 1
+          default: 2
+        seatingArea:
+          type: string
+          minLength: 1
+          default: main_dining
+          maxLength: 50
+        specialRequests:
+          type: string
+          default: ''
+        tableId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - customerEmail
+      - customerName
+      - reservationDate
+      - slot
+    PublicTableReservationDetail:
+      type: object
+      description: 'PUB-DIN-004: Confirmed dining table reservation details.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        accessToken:
+          type: string
+        status:
+          type: string
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+        partySize:
+          type: integer
+        seatingArea:
+          type: string
+        tableNumber:
+          type: string
+          readOnly: true
+        customerName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - accessToken
+      - createdAt
+      - customerName
+      - id
+      - partySize
+      - reference
+      - reservationDate
+      - seatingArea
+      - slot
+      - status
+      - tableNumber
+      - version
     PublicTableResolve:
       type: object
       description: 'PUB-DIN-005: Scanned QR code physical table resolution.'
@@ -2034,19 +3169,7 @@ components:
         * `away_from_elevator` - away_from_elevator
         * `near_elevator` - near_elevator
         * `quiet` - quiet
-    StationEnum:
-      enum:
-      - kitchen
-      - bar
-      - grill
-      - pastry
-      type: string
-      description: |-
-        * `kitchen` - kitchen
-        * `bar` - bar
-        * `grill` - grill
-        * `pastry` - pastry
-    Status596Enum:
+    RoomStatusEnum:
       enum:
       - available
       - occupied
@@ -2060,6 +3183,18 @@ components:
         * `cleaning` - cleaning
         * `maintenance` - maintenance
         * `out_of_order` - out_of_order
+    StationEnum:
+      enum:
+      - kitchen
+      - bar
+      - grill
+      - pastry
+      type: string
+      description: |-
+        * `kitchen` - kitchen
+        * `bar` - bar
+        * `grill` - grill
+        * `pastry` - pastry
   securitySchemes:
     AdminSessionCookie:
       type: apiKey

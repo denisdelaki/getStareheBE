@@ -98,9 +98,21 @@ class DiningTable(TenantOwnedModel, ConcurrentUpdateMixin):
     - Resolves table number, station, and occupancy without client-side ID enumeration.
     """
 
+    STATUS_CHOICES = (
+        ("available", "Available"),
+        ("occupied", "Occupied"),
+        ("reserved", "Reserved"),
+    )
+
     table_number = models.CharField(max_length=50)
     capacity = models.PositiveIntegerField(default=4)
     station = models.CharField(max_length=50, default="main_dining")
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="available",
+        db_index=True,
+    )
     qr_token = models.CharField(max_length=64, unique=True, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -117,7 +129,67 @@ class DiningTable(TenantOwnedModel, ConcurrentUpdateMixin):
         ]
 
     def __str__(self) -> str:
-        return f"Table {self.table_number} ({self.station})"
+        return f"Table {self.table_number} ({self.station}: {self.status})"
+
+
+class TableReservation(TenantOwnedModel, ConcurrentUpdateMixin):
+    """
+    Dining table reservation (PUB-DIN-004, ADM-TAB-003, ADM-TAB-004):
+    - reference: Unique reference code for booking (e.g. 'RES-2026-0001').
+    - access_token: Unguessable token preventing reservation enumeration.
+    - status: confirmed -> seated -> completed / cancelled / no_show.
+    """
+
+    STATUS_CHOICES = (
+        ("confirmed", "Confirmed"),
+        ("seated", "Seated"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+        ("no_show", "No Show"),
+    )
+
+    reference = models.CharField(max_length=50, db_index=True)
+    access_token = models.CharField(max_length=64, db_index=True)
+    table = models.ForeignKey(
+        DiningTable,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reservations",
+    )
+    customer_name = models.CharField(max_length=255)
+    customer_email = models.EmailField(db_index=True)
+    customer_phone = models.CharField(max_length=50, blank=True, default="")
+    reservation_date = models.DateField(db_index=True)
+    slot = models.CharField(max_length=50, db_index=True)
+    party_size = models.PositiveIntegerField(default=2)
+    seating_area = models.CharField(max_length=50, default="main_dining")
+    special_requests = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="confirmed",
+        db_index=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "dining_table_reservations"
+        ordering = ["-reservation_date", "slot"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "reference"],
+                name="unique_tenant_table_reservation_ref",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tenant_id", "reservation_date", "slot"]),
+            models.Index(fields=["tenant_id", "status"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"Reservation {self.reference} [{self.customer_name}: {self.party_size} pax]"
 
 
 class DiningOrder(TenantOwnedModel, ConcurrentUpdateMixin):

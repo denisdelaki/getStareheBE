@@ -5,7 +5,7 @@ from uuid import UUID
 
 from django.db.models import QuerySet
 
-from catalog.models import Room, RoomType
+from catalog.models import Experience, Room, RoomType
 
 
 def list_published_rooms(tenant_id: UUID | str) -> QuerySet[RoomType]:
@@ -80,3 +80,64 @@ def get_room_by_number(tenant_id: UUID | str, room_number: str) -> Room | None:
         return cast(Room, fallback) if fallback else None
     except Exception:
         return None
+
+
+def list_published_experiences(
+    tenant_id: UUID | str,
+    category: str | None = None,
+) -> QuerySet[Experience]:
+    """Retrieves published experiences for the active tenant, optionally filtered by category."""
+    qs = Experience.objects.filter(
+        tenant_id=tenant_id,
+        is_published=True,
+    )
+    if category and category.strip().lower() not in ["all services", "all", ""]:
+        qs = qs.filter(category__iexact=category.strip())
+    return qs.order_by("sort_order", "-created_at")
+
+
+def get_published_experience_by_slug(
+    tenant_id: UUID | str,
+    slug_or_id: str,
+) -> Experience | None:
+    """Retrieves a single published experience by slug (or UUID fallback) for active tenant."""
+    exp = Experience.objects.filter(
+        tenant_id=tenant_id,
+        slug=slug_or_id,
+        is_published=True,
+    ).first()
+    if exp:
+        return cast(Experience, exp)
+
+    try:
+        fallback = Experience.objects.filter(
+            tenant_id=tenant_id,
+            id=slug_or_id,
+            is_published=True,
+        ).first()
+        return cast(Experience, fallback) if fallback else None
+    except Exception:
+        return None
+
+
+def list_admin_services(
+    tenant_id: UUID | str,
+    category: str | None = None,
+) -> QuerySet[Experience]:
+    """Retrieves all service / experience offerings (draft and published) for tenant staff."""
+    qs = Experience.objects.filter(tenant_id=tenant_id)
+    if category and category.strip().lower() not in ["all services", "all", ""]:
+        qs = qs.filter(category__iexact=category.strip())
+    return qs.order_by("sort_order", "-created_at")
+
+
+def get_service_by_id(
+    tenant_id: UUID | str,
+    service_id: UUID | str,
+) -> Experience | None:
+    """Retrieves single service/experience offering by UUID for active tenant."""
+    exp = Experience.objects.filter(
+        tenant_id=tenant_id,
+        id=service_id,
+    ).first()
+    return cast(Experience, exp) if exp else None

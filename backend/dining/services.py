@@ -7,8 +7,20 @@ from uuid import UUID
 from django.db import transaction
 
 from core.audit.services import record_audit_event
-from core.errors.catalog import InvalidStateTransitionError, ValidationError
-from dining.models import DiningOrder, DiningOrderItem, DiningTable, MenuCategory, MenuItem
+from core.errors.catalog import (
+    InvalidStateTransitionError,
+    NotFoundError,
+    ValidationError,
+)
+from core.outbox.services import enqueue_outbox_message
+from dining.models import (
+    DiningOrder,
+    DiningOrderItem,
+    DiningTable,
+    MenuCategory,
+    MenuItem,
+    TableReservation,
+)
 
 # Valid state transitions matrix per fulfillment path (Known Problem 4)
 FULFILLMENT_TRANSITIONS: dict[str, dict[str, list[str]]] = {
@@ -307,3 +319,152 @@ def update_menu_item(
             changes={"version": item.version},
         )
         return item
+
+
+def update_table_status(
+    table: DiningTable,
+    new_status: str,
+    actor_id: str | None = None,
+) -> DiningTable:
+    """ADM-TAB-002: Updates table occupancy status (available, occupied, reserved)."""
+    allowed_statuses = ["available", "occupied", "reserved"]
+    if new_status not in allowed_statuses:
+        raise ValidationError(
+            f"Invalid table status '{new_status}'. Allowed values: {allowed_statuses}."
+        )
+
+    old_status = table.status
+    with transaction.atomic():
+        table.status = new_status
+        table.version += 1
+        table.save(update_fields=["status", "version", "updated_at"])
+
+        record_audit_event(
+            tenant_id=str(table.tenant_id),
+            action="dining.table.status_updated",
+            user_id=actor_id,
+            resource_type="DiningTable",
+            resource_id=str(table.id),
+            changes={
+                "table_number": table.table_number,
+                "old_status": old_status,
+                "new_status": new_status,
+                "version": table.version,
+            },
+        )
+        return table
+
+
+def create_table_reservation(
+    tenant_id: UUID | str,
+    data: dict[str, Any],
+    actor_id: str | None = None,
+) -> TableReservation:
+    """
+    PUB-DIN-004 & ADM-TAB-004: Book dining table reservation.
+    Generates reference 'RES-YYYY-XXXX' and unguessable 128-bit access token.
+    """
+    party_size = int(data.get("party_size", 2))
+    if party_size < 1:
+        raise ValidationError("partySize must be at least 1 guest.")
+
+    table_id = data.get("table_id")
+    table: DiningTable | None = None
+    if table_id:
+        table = cast(
+            DiningTable | None,
+            DiningTable.objects.filter(
+                tenant_id=tenant_id,
+                id=table_id,
+                is_active=True,
+            ).first(),
+        )
+        if not table:
+            raise NotFoundError(f"Dining table '{table_id}' not found.")
+
+    access_token = secrets.token_urlsafe(32)
+    count = TableReservation.objects.filter(tenant_id=tenant_id).count() + 1
+    current_year = 2026
+    reference = f"RES-{current_year}-{count:04d}"
+
+    with transaction.atomic():
+        reservation = cast(
+            TableReservation,
+            TableReservation.objects.create(
+                tenant_id=tenant_id,
+                reference=reference,
+                access_token=access_token,
+                table=table,
+                customer_name=data["customer_name"],
+                customer_email=data["customer_email"],
+                customer_phone=data.get("customer_phone", ""),
+                reservation_date=data["reservation_date"],
+                slot=data["slot"],
+                party_size=party_size,
+                seating_area=data.get("seating_area", "main_dining"),
+                special_requests=data.get("special_requests", ""),
+                status="confirmed",
+            ),
+        )
+
+        record_audit_event(
+            tenant_id=str(tenant_id),
+            action="dining.reservation.created",
+            user_id=actor_id,
+            resource_type="TableReservation",
+            resource_id=str(reservation.id),
+            changes={
+                "reference": reservation.reference,
+                "date": str(reservation.reservation_date),
+                "slot": reservation.slot,
+                "party_size": reservation.party_size,
+            },
+        )
+
+        enqueue_outbox_message(
+            tenant_id=str(tenant_id),
+            event_type="dining.reservation.created",
+            payload={
+                "reservation_id": str(reservation.id),
+                "reference": reservation.reference,
+                "customer_email": reservation.customer_email,
+                "date": str(reservation.reservation_date),
+                "slot": reservation.slot,
+            },
+        )
+
+        return reservation
+
+
+def update_reservation_status(
+    reservation: TableReservation,
+    new_status: str,
+    actor_id: str | None = None,
+) -> TableReservation:
+    """Transitions table reservation status with state validation."""
+    allowed = ["confirmed", "seated", "completed", "cancelled", "no_show"]
+    if new_status not in allowed:
+        raise InvalidStateTransitionError(
+            detail=f"Invalid reservation status '{new_status}'. Allowed values: {allowed}."
+        )
+
+    old_status = reservation.status
+    with transaction.atomic():
+        reservation.status = new_status
+        reservation.version += 1
+        reservation.save(update_fields=["status", "version", "updated_at"])
+
+        record_audit_event(
+            tenant_id=str(reservation.tenant_id),
+            action="dining.reservation.status_updated",
+            user_id=actor_id,
+            resource_type="TableReservation",
+            resource_id=str(reservation.id),
+            changes={
+                "reference": reservation.reference,
+                "old_status": old_status,
+                "new_status": new_status,
+                "version": reservation.version,
+            },
+        )
+        return reservation
