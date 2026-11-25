@@ -13,6 +13,8 @@ urlpatterns: list[Any] = [
     path("auth/", include("identity.urls")),
     # API v1 routes
     path("api/v1/", include("api.v1.urls")),
+    # Inbound webhooks
+    path("webhooks/payments/", include("payments.urls")),
 ]
 
 if getattr(settings, "ENABLE_API_DOCS", False):

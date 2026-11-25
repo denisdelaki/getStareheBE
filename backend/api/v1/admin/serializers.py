@@ -224,6 +224,42 @@ class AdminBookingCheckInSerializer(serializers.Serializer[Any]):
     roomId = serializers.UUIDField(source="room_id")
 
 
+class AdminTimelineBarSerializer(serializers.Serializer[Any]):
+    """Timeline bar representing a confirmed or in-house stay."""
+
+    bookingId = serializers.CharField()
+    guestName = serializers.CharField()
+    startDate = serializers.CharField()
+    endDate = serializers.CharField()
+    color = serializers.ChoiceField(choices=["gold", "dark"])
+    status = serializers.ChoiceField(choices=["confirmed", "in_house"])
+
+
+class AdminTimelineRowSerializer(serializers.Serializer[Any]):
+    """ADM-BKG-002: Timeline matrix row for a physical room."""
+
+    roomLabel = serializers.CharField()
+    roomNumber = serializers.CharField()
+    bars = AdminTimelineBarSerializer(many=True)
+
+
+class SignedUploadRequestSerializer(serializers.Serializer[Any]):
+    """ADM-UPL-001 & PUB-UPL-001: Request pre-signed direct S3 upload URL."""
+
+    fileName = serializers.CharField(max_length=255)
+    contentType = serializers.CharField(max_length=100)
+    folder = serializers.CharField(required=False, default="uploads", max_length=50)
+
+
+class SignedUploadResponseSerializer(serializers.Serializer[Any]):
+    """Pre-signed direct S3 upload URL response."""
+
+    uploadUrl = serializers.CharField()
+    objectKey = serializers.CharField()
+    bucket = serializers.CharField()
+    expiresIn = serializers.IntegerField()
+
+
 class AdminTableListItemSerializer(serializers.Serializer[Any]):
     """ADM-TAB-001: Staff view of restaurant table inventory."""
 

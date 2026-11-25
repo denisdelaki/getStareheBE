@@ -103,6 +103,8 @@ STAFF_ROLE_PERMISSIONS: dict[str, set[str]] = {
         "services.read",
         "services:write",
         "services.write",
+        "files:upload",
+        "files.upload",
     },
     "manager": {
         "catalog.view",
@@ -133,6 +135,8 @@ STAFF_ROLE_PERMISSIONS: dict[str, set[str]] = {
         "services.read",
         "services:write",
         "services.write",
+        "files:upload",
+        "files.upload",
     },
     "staff": {
         "catalog.view",

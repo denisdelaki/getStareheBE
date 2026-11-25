@@ -1,5 +1,7 @@
 """Public tenant configuration and theme token views (PUB-TEN-001, PUB-TEN-002)."""
 
+from typing import Any
+
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -7,6 +9,10 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.v1.admin.serializers import (
+    SignedUploadRequestSerializer,
+    SignedUploadResponseSerializer,
+)
 from api.v1.public.serializers import (
     PublicBookingCreateSerializer,
     PublicBookingDetailSerializer,
@@ -16,6 +22,9 @@ from api.v1.public.serializers import (
     PublicMenuCategorySerializer,
     PublicOrderCreateSerializer,
     PublicOrderDetailSerializer,
+    PublicPaymentInitiateRequestSerializer,
+    PublicPaymentInitiateResponseSerializer,
+    PublicPaymentStatusResponseSerializer,
     PublicRoomDetailSerializer,
     PublicRoomListItemSerializer,
     PublicTableReservationCreateSerializer,
@@ -36,6 +45,7 @@ from catalog.selectors import (
     list_published_rooms,
 )
 from core.errors.catalog import NotFoundError
+from core.files.storage import generate_presigned_upload_url
 from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability
 from core.sessions.cookie_helpers import generate_csrf_token, set_csrf_cookie
@@ -46,6 +56,8 @@ from dining.selectors import (
     resolve_table_by_qr_token,
 )
 from dining.services import create_dining_order, create_table_reservation
+from payments.selectors import get_payment_by_id
+from payments.services import initiate_payment
 from tenants.selectors import (
     get_tenant_config_payload,
     get_tenant_theme_payload,
@@ -511,3 +523,111 @@ class PublicExperienceDetailView(APIView):
         response["ETag"] = experience.get_etag()
         response["Cache-Control"] = "public, max-age=300"
         return response
+
+
+class PublicSignedUploadView(APIView):
+    """PUB-UPL-001: Request pre-signed direct S3 upload URL for guest attachments."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Request Presigned Upload URL",
+        request=SignedUploadRequestSerializer,
+        responses={200: SignedUploadResponseSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        serializer = SignedUploadRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+        file_name = data["fileName"]
+        content_type = data["contentType"]
+        folder = "guest_attachments"
+
+        import re
+        from uuid import uuid4
+
+        clean_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", file_name)
+        object_key = f"tenants/{tenant_id}/{folder}/{uuid4().hex[:12]}_{clean_name}"
+
+        res = generate_presigned_upload_url(
+            object_key=object_key,
+            content_type=content_type,
+        )
+        return Response(res, status=status.HTTP_200_OK)
+
+
+class PublicPaymentInitiateView(APIView):
+    """PUB-PAY-001: Initiate M-Pesa STK push or Card PSP payment intent."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Initiate Payment Intent",
+        request=PublicPaymentInitiateRequestSerializer,
+        responses={201: PublicPaymentInitiateResponseSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        serializer = PublicPaymentInitiateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+        idempotency_key = request.headers.get("Idempotency-Key", "")
+
+        tx = initiate_payment(
+            tenant_id=tenant_id,
+            booking_id=data.get("bookingId"),
+            order_id=data.get("orderId"),
+            method=data.get("method", "mpesa"),
+            phone_number=data.get("phone_number", ""),
+            return_url=data.get("return_url", ""),
+            idempotency_key=idempotency_key,
+        )
+
+        out_serializer = PublicPaymentInitiateResponseSerializer(tx)
+        return Response(out_serializer.data, status=status.HTTP_201_CREATED)
+
+
+class PublicPaymentStatusView(APIView):
+    """PUB-PAY-002: Poll asynchronous status of payment transaction."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Poll Payment Status",
+        responses={200: PublicPaymentStatusResponseSerializer},
+    )
+    def get(self, request: Request, paymentId: Any) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        tx = get_payment_by_id(tenant_id, paymentId)
+        if not tx:
+            raise NotFoundError(f"Payment '{paymentId}' not found.")
+
+        serializer = PublicPaymentStatusResponseSerializer(tx)
+        return Response(serializer.data, status=status.HTTP_200_OK)

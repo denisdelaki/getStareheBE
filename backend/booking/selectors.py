@@ -175,3 +175,83 @@ def list_admin_bookings(
     if end_date:
         qs = qs.filter(check_in__lte=end_date)
     return qs.order_by("-created_at")
+
+
+def get_booking_timeline(
+    tenant_id: UUID | str,
+    start_date: date,
+    end_date: date,
+) -> list[dict[str, Any]]:
+    """
+    ADM-BKG-002: Timeline matrix of rooms and bookings for date span.
+    Returns rows grouped by physical room, with bookings that intersect [start_date, end_date].
+    """
+    Room = _get_room_model()
+    physical_rooms = (
+        Room.objects.select_related("room_type").filter(tenant_id=tenant_id).order_by("room_number")
+    )
+
+    active_bookings = (
+        Booking.objects.select_related("room_type", "assigned_room")
+        .filter(
+            tenant_id=tenant_id,
+            status__in=["confirmed", "checked_in"],
+            check_in__lt=end_date,
+            check_out__gt=start_date,
+        )
+        .order_by("check_in")
+    )
+
+    bookings_by_room: dict[str, list[Any]] = {}
+    unassigned_bookings: list[Any] = []
+    for b in active_bookings:
+        if b.assigned_room_id:
+            room_key = str(b.assigned_room_id)
+            bookings_by_room.setdefault(room_key, []).append(b)
+        else:
+            unassigned_bookings.append(b)
+
+    rows: list[dict[str, Any]] = []
+    for room in physical_rooms:
+        room_bookings = bookings_by_room.get(str(room.id), [])
+        bars = [
+            {
+                "bookingId": str(b.id),
+                "guestName": f"{b.guest_first_name} {b.guest_last_name}".strip(),
+                "startDate": b.check_in.isoformat(),
+                "endDate": b.check_out.isoformat(),
+                "color": "gold" if b.status == "checked_in" else "dark",
+                "status": "in_house" if b.status == "checked_in" else "confirmed",
+            }
+            for b in room_bookings
+        ]
+        room_type_name = getattr(room.room_type, "name", "Room")
+        rows.append(
+            {
+                "roomLabel": f"{room_type_name} - Room {room.room_number}",
+                "roomNumber": room.room_number,
+                "bars": bars,
+            }
+        )
+
+    if unassigned_bookings:
+        unassigned_bars = [
+            {
+                "bookingId": str(b.id),
+                "guestName": f"{b.guest_first_name} {b.guest_last_name}".strip(),
+                "startDate": b.check_in.isoformat(),
+                "endDate": b.check_out.isoformat(),
+                "color": "gold" if b.status == "checked_in" else "dark",
+                "status": "in_house" if b.status == "checked_in" else "confirmed",
+            }
+            for b in unassigned_bookings
+        ]
+        rows.append(
+            {
+                "roomLabel": "Unassigned Rooms",
+                "roomNumber": "UNASSIGNED",
+                "bars": unassigned_bars,
+            }
+        )
+
+    return rows

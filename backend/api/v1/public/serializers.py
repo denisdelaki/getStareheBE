@@ -418,3 +418,53 @@ class PublicExperienceSerializer(serializers.Serializer[Any]):
             return str(obj.price_display)
         kes = int(obj.base_price_minor // 100) if obj.base_price_minor else 0
         return f"KES {kes:,}"
+
+
+class PublicPaymentInitiateRequestSerializer(serializers.Serializer[Any]):
+    """PUB-PAY-001: Initiate payment checkout intent."""
+
+    bookingId = serializers.UUIDField(required=False, allow_null=True, default=None)
+    orderId = serializers.UUIDField(required=False, allow_null=True, default=None)
+    method = serializers.ChoiceField(choices=["mpesa", "card", "mpesa_stk"], default="mpesa")
+    phoneNumber = serializers.CharField(
+        source="phone_number", required=False, allow_blank=True, default="", max_length=50
+    )
+    returnUrl = serializers.CharField(
+        source="return_url", required=False, allow_blank=True, default="", max_length=500
+    )
+
+
+class PublicPaymentInitiateResponseSerializer(serializers.Serializer[Any]):
+    """PUB-PAY-001: Initiated payment checkout intent response."""
+
+    paymentId = serializers.UUIDField(source="id")
+    reference = serializers.CharField()
+    status = serializers.CharField()
+    amountMinor = serializers.IntegerField(source="amount_minor")
+    currency = serializers.CharField()
+    gateway = serializers.CharField()
+    paymentMethod = serializers.CharField(source="payment_method")
+    gatewayReference = serializers.CharField(source="gateway_reference")
+    checkoutInstructions = serializers.SerializerMethodField()
+
+    def get_checkoutInstructions(self, obj: Any) -> str:
+        method = getattr(obj, "payment_method", "mpesa")
+        if "mpesa" in method.lower():
+            phone = getattr(obj, "phone_number", "")
+            return f"STK push prompt sent to {phone}. Please enter your M-Pesa PIN."
+        return "Redirect to Card 3D-Secure payment gateway."
+
+
+class PublicPaymentStatusResponseSerializer(serializers.Serializer[Any]):
+    """PUB-PAY-002: Poll payment transaction status."""
+
+    paymentId = serializers.UUIDField(source="id")
+    reference = serializers.CharField()
+    status = serializers.CharField()
+    amountMinor = serializers.IntegerField(source="amount_minor")
+    currency = serializers.CharField()
+    isCompleted = serializers.SerializerMethodField()
+    failureReason = serializers.CharField(source="failure_reason", allow_blank=True)
+
+    def get_isCompleted(self, obj: Any) -> bool:
+        return bool(obj.status in ["succeeded", "failed", "cancelled", "refunded"])

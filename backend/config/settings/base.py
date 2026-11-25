@@ -202,6 +202,7 @@ SPECTACULAR_SETTINGS = {
             "out_of_order",
         ],
         "ExperienceStatusEnum": "catalog.models.Experience.STATUS_CHOICES",
+        "PaymentTransactionStatusEnum": "payments.models.PaymentTransaction.STATUS_CHOICES",
         "BookingStatusEnum": "booking.models.Booking.STATUS_CHOICES",
         "DiningTableStatusEnum": "dining.models.DiningTable.STATUS_CHOICES",
         "TableReservationStatusEnum": "dining.models.TableReservation.STATUS_CHOICES",

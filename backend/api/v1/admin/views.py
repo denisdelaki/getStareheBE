@@ -1,6 +1,9 @@
 """Views for tenant admin operations (ADM-CAT-001)."""
 
+import re
+from datetime import date, timedelta
 from typing import Any
+from uuid import uuid4
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -27,8 +30,15 @@ from api.v1.admin.serializers import (
     AdminTableReservationCreateSerializer,
     AdminTableReservationListItemSerializer,
     AdminTableStatusUpdateSerializer,
+    AdminTimelineRowSerializer,
+    SignedUploadRequestSerializer,
+    SignedUploadResponseSerializer,
 )
-from booking.selectors import get_booking_by_id, list_admin_bookings
+from booking.selectors import (
+    get_booking_by_id,
+    get_booking_timeline,
+    list_admin_bookings,
+)
 from booking.services import check_in_booking
 from catalog.selectors import (
     get_room_by_number,
@@ -45,6 +55,7 @@ from catalog.services import (
 )
 from core.concurrency.optimistic import check_optimistic_concurrency
 from core.errors.catalog import NotFoundError
+from core.files.storage import generate_presigned_upload_url
 from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability, HasPermission, IsAudience
 from dining.selectors import (
@@ -732,3 +743,79 @@ class AdminServicePublishView(APIView):
         response = Response(out_serializer.data, status=status.HTTP_200_OK)
         response["ETag"] = updated.get_etag()
         return response
+
+
+class AdminBookingTimelineView(APIView):
+    """ADM-BKG-002: Timeline matrix of rooms and bookings for date span."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("lodging"),
+        HasPermission("bookings:read"),
+    ]
+
+    @extend_schema(
+        summary="Get Room Bookings Timeline",
+        responses={200: AdminTimelineRowSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        start_str = request.query_params.get("startDate") or request.query_params.get("start_date")
+        end_str = request.query_params.get("endDate") or request.query_params.get("end_date")
+
+        today = date.today()
+        start = date.fromisoformat(start_str) if start_str else today
+        end = date.fromisoformat(end_str) if end_str else today + timedelta(days=30)
+
+        rows = get_booking_timeline(tenant_id, start, end)
+        serializer = AdminTimelineRowSerializer(rows, many=True)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        # Compute ETag from bars
+        etag_seed = str(len(rows)) + "-" + "-".join(str(len(r["bars"])) for r in rows)
+        import hashlib
+
+        response["ETag"] = f'"{hashlib.sha256(etag_seed.encode()).hexdigest()[:16]}"'
+        return response
+
+
+class AdminSignedUploadView(APIView):
+    """ADM-UPL-001: Request pre-signed direct S3 upload URL for staff assets."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasPermission("files:upload"),
+    ]
+
+    @extend_schema(
+        summary="Request Presigned Upload URL",
+        request=SignedUploadRequestSerializer,
+        responses={200: SignedUploadResponseSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        serializer = SignedUploadRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+        file_name = data["fileName"]
+        content_type = data["contentType"]
+        folder = data.get("folder", "uploads")
+
+        clean_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", file_name)
+        object_key = f"tenants/{tenant_id}/{folder}/{uuid4().hex[:12]}_{clean_name}"
+
+        res = generate_presigned_upload_url(
+            object_key=object_key,
+            content_type=content_type,
+        )
+        return Response(res, status=status.HTTP_200_OK)

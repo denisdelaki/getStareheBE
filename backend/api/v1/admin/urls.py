@@ -5,6 +5,7 @@ from django.urls import path
 from api.v1.admin.views import (
     AdminBookingCheckInView,
     AdminBookingsView,
+    AdminBookingTimelineView,
     AdminKitchenOrderStatusUpdateView,
     AdminKitchenOrdersView,
     AdminMenuItemDetailView,
@@ -14,6 +15,7 @@ from api.v1.admin.views import (
     AdminRoomTypesListView,
     AdminServicePublishView,
     AdminServicesListView,
+    AdminSignedUploadView,
     AdminTableReservationsView,
     AdminTableStatusUpdateView,
     AdminTablesView,
@@ -32,12 +34,16 @@ urlpatterns = [
     path("rooms/types", AdminRoomTypesListView.as_view(), name="admin-room-types-list"),
     # Bookings listing (ADM-BKG-001)
     path("bookings", AdminBookingsView.as_view(), name="admin-bookings-list"),
+    # Bookings timeline matrix (ADM-BKG-002)
+    path("bookings/timeline", AdminBookingTimelineView.as_view(), name="admin-bookings-timeline"),
     # Booking check-in ceremony (ADM-BKG-004)
     path(
         "bookings/<uuid:id>/check-in",
         AdminBookingCheckInView.as_view(),
         name="admin-booking-check-in",
     ),
+    # File presigned upload (ADM-UPL-001)
+    path("files/signed-upload", AdminSignedUploadView.as_view(), name="admin-files-signed-upload"),
     # Restaurant tables (ADM-TAB-001)
     path("tables", AdminTablesView.as_view(), name="admin-tables-list"),
     # Table status update (ADM-TAB-002)

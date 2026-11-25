@@ -59,6 +59,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminBookingListItem'
           description: ''
+  /api/v1/admin/bookings/timeline:
+    get:
+      operationId: api_v1_admin_bookings_timeline_list
+      description: 'ADM-BKG-002: Timeline matrix of rooms and bookings for date span.'
+      summary: Get Room Bookings Timeline
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminTimelineRow'
+          description: ''
+  /api/v1/admin/files/signed-upload:
+    post:
+      operationId: api_v1_admin_files_signed_upload_create
+      description: 'ADM-UPL-001: Request pre-signed direct S3 upload URL for staff
+        assets.'
+      summary: Request Presigned Upload URL
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedUploadResponse'
+          description: ''
   /api/v1/admin/kitchen/orders:
     get:
       operationId: api_v1_admin_kitchen_orders_list
@@ -476,13 +523,175 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminTableListItem'
           description: ''
+  /api/v1/member/consent:
+    get:
+      operationId: api_v1_member_consent_retrieve
+      description: 'MBR-CNS-001: Member privacy consent and GDPR/DPA flags.'
+      summary: Get Member Consent Status
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberConsent'
+          description: ''
+    patch:
+      operationId: api_v1_member_consent_partial_update
+      description: 'MBR-CNS-001: Member privacy consent and GDPR/DPA flags.'
+      summary: Update Member Consent Status
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberConsentUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberConsentUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberConsentUpdateRequest'
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberConsent'
+          description: ''
+  /api/v1/member/favorites:
+    get:
+      operationId: api_v1_member_favorites_list
+      description: |-
+        MEM-FAV-001: List member saved favorites.
+        MEM-FAV-002: Add item to member saved favorites.
+      summary: List Member Favorites
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Filter by category (e.g. stays, experiences, comparisons)
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberFavorite'
+          description: ''
+    post:
+      operationId: api_v1_member_favorites_create
+      description: |-
+        MEM-FAV-001: List member saved favorites.
+        MEM-FAV-002: Add item to member saved favorites.
+      summary: Add Member Favorite
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberFavoriteCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberFavoriteCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberFavoriteCreateRequest'
+        required: true
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberFavorite'
+          description: ''
+  /api/v1/member/favorites/{favorite_id}:
+    delete:
+      operationId: api_v1_member_favorites_destroy
+      description: 'MEM-FAV-003: Remove item from member saved favorites.'
+      summary: Remove Member Favorite
+      parameters:
+      - in: path
+        name: favorite_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/member/notifications:
+    get:
+      operationId: api_v1_member_notifications_list
+      description: 'MBR-NTF-001: List personal in-app and push notifications.'
+      summary: List Member Notifications
+      parameters:
+      - in: query
+        name: unread_only
+        schema:
+          type: boolean
+        description: Filter to unread notifications only
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberNotification'
+          description: ''
+  /api/v1/member/notifications/{notification_id}/read:
+    patch:
+      operationId: api_v1_member_notifications_read_partial_update
+      description: 'MBR-NTF-002: Mark specific notification as read.'
+      summary: Mark Notification as Read
+      parameters:
+      - in: path
+        name: notification_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberNotification'
+          description: ''
   /api/v1/member/profile:
     get:
       operationId: api_v1_member_profile_retrieve
       description: |-
         MBR-PRF-001 / MBR-PRF-002: Member personal profile and preferences.
-        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch)
-        or body payload 'version' (409 on mismatch).
+        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch).
       summary: Get Member Profile
       tags:
       - api
@@ -499,8 +708,7 @@ paths:
       operationId: api_v1_member_profile_partial_update
       description: |-
         MBR-PRF-001 / MBR-PRF-002: Member personal profile and preferences.
-        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch)
-        or body payload 'version' (409 on mismatch).
+        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch).
       summary: Update Member Profile
       tags:
       - api
@@ -523,6 +731,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MemberProfile'
+          description: ''
+  /api/v1/member/referral:
+    get:
+      operationId: api_v1_member_referral_retrieve
+      description: 'MBR-REF-001: Retrieve member referral link, code, and reward tier
+        balance.'
+      summary: Get Member Referral Info
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberReferral'
           description: ''
   /api/v1/platform/plans:
     get:
@@ -883,6 +1108,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicExperience'
+          description: ''
+  /api/v1/public/files/signed-upload:
+    post:
+      operationId: api_v1_public_files_signed_upload_create
+      description: 'PUB-UPL-001: Request pre-signed direct S3 upload URL for guest
+        attachments.'
+      summary: Request Presigned Upload URL
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedUploadResponse'
+          description: ''
+  /api/v1/public/payments/{paymentId}/status:
+    get:
+      operationId: api_v1_public_payments_status_retrieve
+      description: 'PUB-PAY-002: Poll asynchronous status of payment transaction.'
+      summary: Poll Payment Status
+      parameters:
+      - in: path
+        name: paymentId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPaymentStatusResponse'
+          description: ''
+  /api/v1/public/payments/initiate:
+    post:
+      operationId: api_v1_public_payments_initiate_create
+      description: 'PUB-PAY-001: Initiate M-Pesa STK push or Card PSP payment intent.'
+      summary: Initiate Payment Intent
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicPaymentInitiateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicPaymentInitiateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicPaymentInitiateRequestRequest'
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPaymentInitiateResponse'
           description: ''
   /api/v1/public/rooms:
     get:
@@ -1256,6 +1560,68 @@ paths:
                 additionalProperties: {}
           description: ''
         '503':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /webhooks/payments/mpesa:
+    post:
+      operationId: webhooks_payments_mpesa_create
+      description: 'WH-PAY-001: Safaricom Daraja STK push asynchronous callback handler.'
+      summary: M-Pesa STK Callback
+      tags:
+      - webhooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /webhooks/payments/stripe:
+    post:
+      operationId: webhooks_payments_stripe_create
+      description: 'WH-PAY-002: Stripe webhook event handler.'
+      summary: Stripe Event Webhook
+      tags:
+      - webhooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
           content:
             application/json:
               schema:
@@ -1953,6 +2319,53 @@ components:
         * `available` - available
         * `occupied` - occupied
         * `reserved` - reserved
+    AdminTimelineBar:
+      type: object
+      description: Timeline bar representing a confirmed or in-house stay.
+      properties:
+        bookingId:
+          type: string
+        guestName:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        color:
+          $ref: '#/components/schemas/ColorEnum'
+        status:
+          $ref: '#/components/schemas/AdminTimelineBarStatusEnum'
+      required:
+      - bookingId
+      - color
+      - endDate
+      - guestName
+      - startDate
+      - status
+    AdminTimelineBarStatusEnum:
+      enum:
+      - confirmed
+      - in_house
+      type: string
+      description: |-
+        * `confirmed` - confirmed
+        * `in_house` - in_house
+    AdminTimelineRow:
+      type: object
+      description: 'ADM-BKG-002: Timeline matrix row for a physical room.'
+      properties:
+        roomLabel:
+          type: string
+        roomNumber:
+          type: string
+        bars:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminTimelineBar'
+      required:
+      - bars
+      - roomLabel
+      - roomNumber
     AuthSessionResponse:
       type: object
       properties:
@@ -2000,6 +2413,14 @@ components:
       - last_name
       - phone
       - tenant_id
+    ColorEnum:
+      enum:
+      - gold
+      - dark
+      type: string
+      description: |-
+        * `gold` - gold
+        * `dark` - dark
     FulfillmentEnum:
       enum:
       - dine_in
@@ -2053,6 +2474,155 @@ components:
       required:
       - identifier
       - password
+    MemberConsent:
+      type: object
+      description: 'MBR-CNS-001: Member privacy & GDPR/DPA consent status.'
+      properties:
+        marketingEmail:
+          type: boolean
+        marketingSms:
+          type: boolean
+        thirdPartyAnalytics:
+          type: boolean
+        essentialCookies:
+          type: boolean
+          readOnly: true
+        consentHistory:
+          type: array
+          items: {}
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - consentHistory
+      - essentialCookies
+      - marketingEmail
+      - marketingSms
+      - thirdPartyAnalytics
+      - updatedAt
+      - version
+    MemberFavorite:
+      type: object
+      description: 'MEM-FAV-001 / MEM-FAV-002: Member saved favorite item representation.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          type: string
+          default: stays
+          maxLength: 50
+        itemId:
+          type: string
+          default: ''
+        title:
+          type: string
+          maxLength: 255
+        subtitle:
+          type: string
+          default: ''
+          maxLength: 255
+        imageUrl:
+          type: string
+          default: ''
+        rate:
+          type: string
+          default: ''
+          maxLength: 100
+        link:
+          type: string
+          default: ''
+          maxLength: 500
+        metadata:
+          type: object
+          additionalProperties: {}
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - createdAt
+      - id
+      - title
+    MemberFavoriteCreateRequest:
+      type: object
+      description: 'MEM-FAV-002: Member favorite create payload.'
+      properties:
+        category:
+          type: string
+          minLength: 1
+          default: stays
+          maxLength: 50
+        itemId:
+          type: string
+          default: ''
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        subtitle:
+          type: string
+          default: ''
+          maxLength: 255
+        imageUrl:
+          type: string
+          default: ''
+        rate:
+          type: string
+          default: ''
+          maxLength: 100
+        link:
+          type: string
+          default: ''
+          maxLength: 500
+        metadata:
+          type: object
+          additionalProperties: {}
+      required:
+      - title
+    MemberNotification:
+      type: object
+      description: 'MBR-NTF-001 / MBR-NTF-002: Member in-app notification representation.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        notificationType:
+          type: string
+        isRead:
+          type: boolean
+        readAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        actionUrl:
+          type: string
+          default: ''
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - createdAt
+      - id
+      - isRead
+      - message
+      - notificationType
+      - readAt
+      - title
     MemberPreferences:
       type: object
       description: Strictly validated schema for member stay preferences with 1024-byte
@@ -2128,6 +2698,35 @@ components:
       - lastName
       - phone
       - version
+    MemberReferral:
+      type: object
+      description: 'MBR-REF-001: Member referral program details.'
+      properties:
+        referralCode:
+          type: string
+          readOnly: true
+        referralUrl:
+          type: string
+          readOnly: true
+        totalReferred:
+          type: integer
+          readOnly: true
+        successfulBookings:
+          type: integer
+          readOnly: true
+        rewardBalanceMinor:
+          type: integer
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+      required:
+      - currency
+      - referralCode
+      - referralUrl
+      - rewardBalanceMinor
+      - successfulBookings
+      - totalReferred
     MemberRegisterRequestRequest:
       type: object
       properties:
@@ -2160,6 +2759,16 @@ components:
       - first_name
       - last_name
       - password
+    MethodEnum:
+      enum:
+      - mpesa
+      - card
+      - mpesa_stk
+      type: string
+      description: |-
+        * `mpesa` - mpesa
+        * `card` - card
+        * `mpesa_stk` - mpesa_stk
     PatchedAdminKitchenOrderStatusUpdateRequest:
       type: object
       description: 'ADM-KIT-002: Transition order status across fulfillment pipeline.'
@@ -2180,6 +2789,16 @@ components:
       properties:
         status:
           $ref: '#/components/schemas/AdminTableStatusUpdateStatusEnum'
+    PatchedMemberConsentUpdateRequest:
+      type: object
+      description: 'MBR-CNS-001: Member privacy consent update request.'
+      properties:
+        marketingEmail:
+          type: boolean
+        marketingSms:
+          type: boolean
+        thirdPartyAnalytics:
+          type: boolean
     PatchedMemberProfileUpdateRequest:
       type: object
       description: 'MBR-PRF-002: Member profile update request.'
@@ -2819,6 +3438,94 @@ components:
             minLength: 1
       required:
       - menuItemId
+    PublicPaymentInitiateRequestRequest:
+      type: object
+      description: 'PUB-PAY-001: Initiate payment checkout intent.'
+      properties:
+        bookingId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        orderId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          default: mpesa
+        phoneNumber:
+          type: string
+          default: ''
+          maxLength: 50
+        returnUrl:
+          type: string
+          default: ''
+          maxLength: 500
+    PublicPaymentInitiateResponse:
+      type: object
+      description: 'PUB-PAY-001: Initiated payment checkout intent response.'
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        amountMinor:
+          type: integer
+        currency:
+          type: string
+        gateway:
+          type: string
+        paymentMethod:
+          type: string
+        gatewayReference:
+          type: string
+        checkoutInstructions:
+          type: string
+          readOnly: true
+      required:
+      - amountMinor
+      - checkoutInstructions
+      - currency
+      - gateway
+      - gatewayReference
+      - paymentId
+      - paymentMethod
+      - reference
+      - status
+    PublicPaymentStatusResponse:
+      type: object
+      description: 'PUB-PAY-002: Poll payment transaction status.'
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        amountMinor:
+          type: integer
+        currency:
+          type: string
+        isCompleted:
+          type: boolean
+          readOnly: true
+        failureReason:
+          type: string
+      required:
+      - amountMinor
+      - currency
+      - failureReason
+      - isCompleted
+      - paymentId
+      - reference
+      - status
     PublicRoomDetail:
       type: object
       description: 'PUB-CAT-003: Full room type detail, amenities, and policies.'
@@ -3183,6 +3890,44 @@ components:
         * `cleaning` - cleaning
         * `maintenance` - maintenance
         * `out_of_order` - out_of_order
+    SignedUploadRequestRequest:
+      type: object
+      description: 'ADM-UPL-001 & PUB-UPL-001: Request pre-signed direct S3 upload
+        URL.'
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        contentType:
+          type: string
+          minLength: 1
+          maxLength: 100
+        folder:
+          type: string
+          minLength: 1
+          default: uploads
+          maxLength: 50
+      required:
+      - contentType
+      - fileName
+    SignedUploadResponse:
+      type: object
+      description: Pre-signed direct S3 upload URL response.
+      properties:
+        uploadUrl:
+          type: string
+        objectKey:
+          type: string
+        bucket:
+          type: string
+        expiresIn:
+          type: integer
+      required:
+      - bucket
+      - expiresIn
+      - objectKey
+      - uploadUrl
     StationEnum:
       enum:
       - kitchen
