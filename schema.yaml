@@ -1,0 +1,1236 @@
+openapi: 3.1.0
+info:
+  title: getStarehe Hospitality Platform API
+  version: 1.0.0
+  description: Multi-Tenant Hospitality Modular Monolith REST API
+paths:
+  /api/v1/admin/rooms:
+    get:
+      operationId: api_v1_admin_rooms_list
+      description: 'ADM-CAT-001: Staff view listing all room types across draft and
+        published states.'
+      summary: List Admin Room Types
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminRoomType'
+          description: ''
+  /api/v1/admin/rooms/types:
+    get:
+      operationId: api_v1_admin_rooms_types_list
+      description: 'ADM-CAT-001: Staff view listing all room types across draft and
+        published states.'
+      summary: List Admin Room Types
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminRoomType'
+          description: ''
+  /api/v1/member/profile:
+    get:
+      operationId: api_v1_member_profile_retrieve
+      description: |-
+        MBR-PRF-001 / MBR-PRF-002: Member personal profile and preferences.
+        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch)
+        or body payload 'version' (409 on mismatch).
+      summary: Get Member Profile
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberProfile'
+          description: ''
+    patch:
+      operationId: api_v1_member_profile_partial_update
+      description: |-
+        MBR-PRF-001 / MBR-PRF-002: Member personal profile and preferences.
+        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch)
+        or body payload 'version' (409 on mismatch).
+      summary: Update Member Profile
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberProfileUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberProfileUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberProfileUpdateRequest'
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberProfile'
+          description: ''
+  /api/v1/platform/plans:
+    get:
+      operationId: api_v1_platform_plans_list
+      description: 'PLT-PLN-001: List platform subscription pricing plans catalog.'
+      summary: List Platform Plans
+      tags:
+      - api
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformPlan'
+          description: ''
+  /api/v1/platform/tenants:
+    get:
+      operationId: api_v1_platform_tenants_list
+      description: 'PLT-TEN-001: List managed tenants with filtering and cursor pagination.'
+      summary: List Platform Tenants
+      tags:
+      - api
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformTenantItem'
+          description: ''
+  /api/v1/platform/tenants/{tenant_id}:
+    get:
+      operationId: api_v1_platform_tenants_retrieve
+      description: 'PLT-TEN-002: Fetch single tenant contract, domains, and status.'
+      summary: Get Platform Tenant Details
+      parameters:
+      - in: path
+        name: tenant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformTenantDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/platform/tenants/{tenant_id}/status:
+    patch:
+      operationId: api_v1_platform_tenants_status_partial_update
+      description: 'PLT-TEN-003: Update tenant lifecycle status (active, suspended)
+        with audit reason.'
+      summary: Update Tenant Status
+      parameters:
+      - in: path
+        name: tenant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatformTenantStatusUpdateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatformTenantStatusUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatformTenantStatusUpdateRequestRequest'
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformTenantStatusUpdateResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/rooms:
+    get:
+      operationId: api_v1_public_rooms_list
+      description: 'PUB-CAT-001: List published room types with basic specs and starting
+        rates.'
+      summary: List Published Rooms
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicRoomListItem'
+          description: ''
+  /api/v1/public/rooms/{slug}:
+    get:
+      operationId: api_v1_public_rooms_retrieve
+      description: 'PUB-CAT-003: Fetch full room details, amenities, gallery, and
+        policies.'
+      summary: Get Public Room Details
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRoomDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/tenant/config:
+    get:
+      operationId: api_v1_public_tenant_config_retrieve
+      description: 'PUB-TEN-001: Fetches active tenant branding, URLs, business type
+        & capabilities.'
+      summary: Get Public Tenant Configuration
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTenantConfig'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/tenant/theme:
+    get:
+      operationId: api_v1_public_tenant_theme_retrieve
+      description: 'PUB-TEN-002: Fetches tenant runtime CSS variables & typography
+        tokens.'
+      summary: Get Public Tenant Theme Tokens
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTenantTheme'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/admin/login:
+    post:
+      operationId: auth_admin_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/admin/logout:
+    post:
+      operationId: auth_admin_logout_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /auth/admin/refresh:
+    post:
+      operationId: auth_admin_refresh_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/admin/session:
+    get:
+      operationId: auth_admin_session_retrieve
+      tags:
+      - auth
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/member/login:
+    post:
+      operationId: auth_member_login_create
+      summary: Member Login
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/member/logout:
+    post:
+      operationId: auth_member_logout_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /auth/member/refresh:
+    post:
+      operationId: auth_member_refresh_create
+      description: 'Session Extension: extends sliding idle timeout.'
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/member/register:
+    post:
+      operationId: auth_member_register_create
+      summary: Member Registration
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRegisterRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberRegisterRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberRegisterRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/member/session:
+    get:
+      operationId: auth_member_session_retrieve
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/platform/login:
+    post:
+      operationId: auth_platform_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/platform/logout:
+    post:
+      operationId: auth_platform_logout_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /auth/platform/session:
+    get:
+      operationId: auth_platform_session_retrieve
+      tags:
+      - auth
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /healthz:
+    get:
+      operationId: healthz_retrieve
+      description: Tenant-independent liveness health check returning 200 OK.
+      summary: Liveness Probe
+      tags:
+      - healthz
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /readyz:
+    get:
+      operationId: readyz_retrieve
+      description: Tenant-independent readiness probe verifying database and cache
+        availability.
+      summary: Readiness Probe
+      tags:
+      - readyz
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+components:
+  schemas:
+    AdminRoomType:
+      type: object
+      description: 'ADM-CAT-001: Staff room type specification.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        baseOccupancy:
+          type: integer
+        maxOccupancy:
+          type: integer
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - baseOccupancy
+      - basePriceMinor
+      - createdAt
+      - currency
+      - description
+      - id
+      - isPublished
+      - maxOccupancy
+      - name
+      - priceDisplay
+      - slug
+      - updatedAt
+      - version
+    AuthSessionResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AuthUserResponse'
+        idle_expires_at:
+          type: string
+          format: date-time
+        absolute_expires_at:
+          type: string
+          format: date-time
+      required:
+      - absolute_expires_at
+      - idle_expires_at
+      - user
+    AuthUserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone:
+          type:
+          - string
+          - 'null'
+        audience:
+          type: string
+        tenant_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - audience
+      - email
+      - first_name
+      - id
+      - last_name
+      - phone
+      - tenant_id
+    LoginRequestRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - identifier
+      - password
+    MemberPreferences:
+      type: object
+      description: Strictly validated schema for member stay preferences with 1024-byte
+        size cap.
+      properties:
+        pillow:
+          $ref: '#/components/schemas/PillowEnum'
+        dietary:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+          maxItems: 10
+        roomLocation:
+          $ref: '#/components/schemas/RoomLocationEnum'
+        newspaper:
+          type: string
+          maxLength: 100
+        specialRequests:
+          type: string
+          maxLength: 500
+    MemberPreferencesRequest:
+      type: object
+      description: Strictly validated schema for member stay preferences with 1024-byte
+        size cap.
+      properties:
+        pillow:
+          $ref: '#/components/schemas/PillowEnum'
+        dietary:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          maxItems: 10
+        roomLocation:
+          $ref: '#/components/schemas/RoomLocationEnum'
+        newspaper:
+          type: string
+          maxLength: 100
+        specialRequests:
+          type: string
+          maxLength: 500
+    MemberProfile:
+      type: object
+      description: 'MBR-PRF-001: Member profile representation.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type:
+          - string
+          - 'null'
+        preferences:
+          $ref: '#/components/schemas/MemberPreferences'
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - email
+      - firstName
+      - id
+      - lastName
+      - phone
+      - version
+    MemberRegisterRequestRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 32
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+        marketing_consent:
+          type: boolean
+          default: false
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+    PatchedMemberProfileUpdateRequest:
+      type: object
+      description: 'MBR-PRF-002: Member profile update request.'
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+        lastName:
+          type: string
+          minLength: 1
+        phone:
+          type:
+          - string
+          - 'null'
+        preferences:
+          $ref: '#/components/schemas/MemberPreferencesRequest'
+    PatchedPlatformTenantStatusUpdateRequestRequest:
+      type: object
+      description: Request payload for updating tenant status (PLT-TEN-003).
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 1000
+    PillowEnum:
+      enum:
+      - soft
+      - medium
+      - firm
+      - feather
+      - hypoallergenic
+      type: string
+      description: |-
+        * `soft` - soft
+        * `medium` - medium
+        * `firm` - firm
+        * `feather` - feather
+        * `hypoallergenic` - hypoallergenic
+    PlatformPlan:
+      type: object
+      description: Platform subscription tier serializer (PLT-PLN-001).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        monthlyPriceMinor:
+          type: integer
+        currency:
+          type: string
+        maxRooms:
+          type:
+          - integer
+          - 'null'
+        features:
+          type: array
+          items:
+            type: string
+      required:
+      - currency
+      - features
+      - id
+      - maxRooms
+      - monthlyPriceMinor
+      - name
+      - slug
+    PlatformTenantDetail:
+      type: object
+      description: Full tenant profile for platform administration (PLT-TEN-002).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        businessType:
+          type: string
+        status:
+          type: string
+        subdomain:
+          type: string
+          readOnly: true
+        domains:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - businessType
+      - createdAt
+      - domains
+      - id
+      - name
+      - slug
+      - status
+      - subdomain
+      - updatedAt
+    PlatformTenantItem:
+      type: object
+      description: Tenant summary item for platform tenant directory (PLT-TEN-001).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        subdomain:
+          type: string
+          readOnly: true
+        country:
+          type: string
+          default: KE
+        propertyType:
+          type: string
+          readOnly: true
+        isDiningOnly:
+          type: boolean
+          readOnly: true
+        roomsCount:
+          type: integer
+          readOnly: true
+        plan:
+          type: string
+          readOnly: true
+        priceDisplay:
+          type: string
+          readOnly: true
+        status:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - features
+      - id
+      - isDiningOnly
+      - name
+      - plan
+      - priceDisplay
+      - propertyType
+      - roomsCount
+      - status
+      - subdomain
+    PlatformTenantStatusUpdateResponse:
+      type: object
+      description: Response payload for updated tenant status (PLT-TEN-003).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        auditEventId:
+          type: string
+      required:
+      - auditEventId
+      - id
+      - name
+      - status
+      - updatedAt
+    PublicRoomDetail:
+      type: object
+      description: 'PUB-CAT-003: Full room type detail, amenities, and policies.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        baseOccupancy:
+          type: integer
+        maxOccupancy:
+          type: integer
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+        version:
+          type: integer
+      required:
+      - baseOccupancy
+      - basePriceMinor
+      - currency
+      - description
+      - id
+      - isPublished
+      - maxOccupancy
+      - name
+      - priceDisplay
+      - slug
+      - version
+    PublicRoomListItem:
+      type: object
+      description: 'PUB-CAT-001: Room Type item in public catalog directory.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        baseOccupancy:
+          type: integer
+        maxOccupancy:
+          type: integer
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+      required:
+      - baseOccupancy
+      - basePriceMinor
+      - currency
+      - description
+      - id
+      - isPublished
+      - maxOccupancy
+      - name
+      - priceDisplay
+      - slug
+    PublicTenantBranding:
+      type: object
+      properties:
+        logoUrl:
+          type: string
+          default: ''
+        faviconUrl:
+          type: string
+          default: ''
+        heroTitle:
+          type: string
+          default: ''
+        heroSubtitle:
+          type: string
+          default: ''
+        primaryColor:
+          type: string
+          default: '#1b4d3e'
+        accentColor:
+          type: string
+          default: '#c5a059'
+    PublicTenantConfig:
+      type: object
+      description: PUB-TEN-001 public tenant configuration payload.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        businessType:
+          type: string
+        status:
+          type: string
+        subdomain:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+        fulfillment:
+          type: object
+          additionalProperties:
+            type: boolean
+        branding:
+          $ref: '#/components/schemas/PublicTenantBranding'
+        contact:
+          $ref: '#/components/schemas/PublicTenantContact'
+      required:
+      - branding
+      - businessType
+      - capabilities
+      - contact
+      - fulfillment
+      - id
+      - name
+      - slug
+      - status
+      - subdomain
+    PublicTenantContact:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          default: ''
+        address:
+          type: string
+          default: ''
+      required:
+      - email
+    PublicTenantTheme:
+      type: object
+      description: PUB-TEN-002 public runtime CSS variables and typography tokens.
+      properties:
+        primaryColor:
+          type: string
+        accentColor:
+          type: string
+        backgroundColor:
+          type: string
+        surfaceColor:
+          type: string
+        textColor:
+          type: string
+        fontFamily:
+          type: string
+        headingFontFamily:
+          type: string
+        cssVariables:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - accentColor
+      - backgroundColor
+      - cssVariables
+      - fontFamily
+      - headingFontFamily
+      - primaryColor
+      - surfaceColor
+      - textColor
+    RoomLocationEnum:
+      enum:
+      - high_floor
+      - low_floor
+      - away_from_elevator
+      - near_elevator
+      - quiet
+      type: string
+      description: |-
+        * `high_floor` - high_floor
+        * `low_floor` - low_floor
+        * `away_from_elevator` - away_from_elevator
+        * `near_elevator` - near_elevator
+        * `quiet` - quiet
+    StatusEnum:
+      enum:
+      - active
+      - suspended
+      - onboarding
+      - past_due
+      - cancelled
+      type: string
+      description: |-
+        * `active` - active
+        * `suspended` - suspended
+        * `onboarding` - onboarding
+        * `past_due` - past_due
+        * `cancelled` - cancelled
+  securitySchemes:
+    AdminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-adm_sid
+      description: Host-only session cookie for staff administrators (__Host-adm_sid).
+    MemberSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-mbr_sid
+      description: Host-only session cookie for guest members (__Host-mbr_sid).
+    PlatformSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-plt_sid
+      description: Host-only session cookie for platform administrators (__Host-plt_sid).

@@ -1,0 +1,471 @@
+openapi: 3.1.0
+info:
+  title: GetStarehe Hotel Admin API
+  version: 1.0.0
+  description: Multi-tenant hotel management and operations API for GetStarehe properties.
+servers:
+  - url: https://api.getstarehe.com/v1
+    description: Production API Gateway
+  - url: http://localhost:3333/v1
+    description: Development / Mock API Server
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Signed JWT containing staff identity and verified tenantId claim.
+
+  parameters:
+    TenantIdHeaderHint:
+      name: X-Tenant-Id
+      in: header
+      required: false
+      description: Non-authoritative routing hint matching the token claim.
+      schema:
+        type: string
+
+  schemas:
+    TenantId:
+      type: string
+      example: tenant-starehe
+
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: string
+
+    KpiMetric:
+      type: object
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: string }
+        delta: { type: string }
+        sublabel: { type: string }
+        trend: { type: string, enum: [up, down, neutral] }
+
+    OverviewResponse:
+      type: object
+      required: [kpis, revenueWeek, happeningNow, todayArrivals]
+      properties:
+        kpis:
+          type: array
+          items: { $ref: '#/components/schemas/KpiMetric' }
+        revenueWeek:
+          type: object
+          properties:
+            caption: { type: string }
+            bars:
+              type: array
+              items:
+                type: object
+                properties:
+                  day: { type: string }
+                  amount: { type: number }
+                  isCurrent: { type: boolean }
+        happeningNow:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              subtitle: { type: string }
+              timeAgo: { type: string }
+        todayArrivals:
+          type: array
+          items:
+            type: object
+            properties:
+              guest: { type: string }
+              room: { type: string }
+              arrival: { type: string }
+              amount: { type: number }
+              status: { type: string }
+
+    ServiceItem:
+      type: object
+      required: [id, tenantId, name, category, price, availability, visibility, status]
+      properties:
+        id: { type: string }
+        tenantId: { $ref: '#/components/schemas/TenantId' }
+        name: { type: string }
+        category: { type: string }
+        duration: { type: string }
+        description: { type: string }
+        imageUrl: { type: string }
+        price: { type: number }
+        capacity: { type: string }
+        availableDays: { type: string }
+        timeSlots:
+          type: array
+          items: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        availability: { type: string }
+        visibility: { type: string, enum: [active, draft, hidden] }
+        status: { type: string, enum: [published, draft, archived] }
+
+    RoomInventoryItem:
+      type: object
+      required: [roomNumber, type, nightlyRate, status]
+      properties:
+        roomNumber: { type: string }
+        type: { type: string }
+        nightlyRate: { type: number }
+        status: { type: string, enum: [Available, Occupied, Cleaning, Maintenance] }
+        nextArrival: { type: string }
+
+    BookingRecord:
+      type: object
+      required: [id, tenantId, guestName, roomTitle, roomNumber, checkIn, checkOut, amount, status]
+      properties:
+        id: { type: string }
+        tenantId: { $ref: '#/components/schemas/TenantId' }
+        guestName: { type: string }
+        roomTitle: { type: string }
+        roomNumber: { type: string }
+        checkIn: { type: string }
+        checkOut: { type: string }
+        nights: { type: number }
+        adults: { type: number }
+        amount: { type: number }
+        paymentStatus: { type: string }
+        status: { type: string, enum: [confirmed, checked_in, cancelled, completed] }
+
+    KitchenOrder:
+      type: object
+      required: [id, orderNumber, suite, relativeTime, deliveryMode, items, status]
+      properties:
+        id: { type: string }
+        orderNumber: { type: string }
+        suite: { type: string }
+        relativeTime: { type: string }
+        deliveryMode: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              quantity: { type: number }
+              name: { type: string }
+        status: { type: string, enum: [new, preparing, ready, on_the_way, delivered] }
+
+    MenuItem:
+      type: object
+      required: [id, name, category, price, stockStatus]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        dietaryTags:
+          type: array
+          items: { type: string }
+        price: { type: number }
+        stockStatus: { type: string, enum: [Available, Low stock, Out of stock] }
+
+    TransactionRecord:
+      type: object
+      required: [id, date, guestName, method, amount, status]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        guestName: { type: string }
+        method: { type: string }
+        amount: { type: number }
+        status: { type: string, enum: [Paid, Refunded, Pending, Failed] }
+
+    GuestProfile:
+      type: object
+      required: [id, name, stays, nextVisit, preferences, segment]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        country: { type: string }
+        lifetimeValue: { type: number }
+        stays: { type: string }
+        nextVisit: { type: string }
+        nextVisitDetails: { type: string }
+        preferences: { type: string }
+        segment: { type: string }
+
+paths:
+  /overview:
+    get:
+      summary: Retrieve operational overview KPIs and activity for authenticated tenant
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OverviewResponse' }
+
+  /services:
+    get:
+      summary: List all services for authenticated tenant
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServiceItem' }
+    post:
+      summary: Create or publish a new experience service
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceItem' }
+      responses:
+        '201':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceItem' }
+
+  /rooms:
+    get:
+      summary: List room inventory and statuses
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RoomInventoryItem' }
+
+  /bookings:
+    get:
+      summary: List reservation records and calendar timeline
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BookingRecord' }
+
+  /bookings/{id}/check-in:
+    post:
+      summary: Check in an incoming guest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingRecord' }
+        '404':
+          description: Booking not found for this tenant
+
+  /kitchen/orders:
+    get:
+      summary: List active kitchen orders for staff view
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/KitchenOrder' }
+
+  /kitchen/orders/{id}/status:
+    patch:
+      summary: Update order status transition
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string }
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KitchenOrder' }
+        '404':
+          description: Order not found for this tenant
+
+  /tables:
+    get:
+      summary: List all dining floor tables and current status
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    tableNumber: { type: string }
+                    capacity: { type: integer }
+                    section: { type: string }
+                    status: { type: string }
+                    activeOrderId: { type: string }
+
+  /tables/{id}/status:
+    patch:
+      summary: Update table seating status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [Available, Occupied, Reserved, Cleaning] }
+      responses:
+        '200':
+          description: Table status updated
+
+  /reservations:
+    get:
+      summary: List table reservations
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    guestName: { type: string }
+                    partySize: { type: integer }
+                    tableNumber: { type: string }
+                    date: { type: string }
+                    time: { type: string }
+                    status: { type: string }
+    post:
+      summary: Create new table reservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [guestName, partySize, date, time]
+              properties:
+                guestName: { type: string }
+                guestPhone: { type: string }
+                partySize: { type: integer }
+                tableNumber: { type: string }
+                date: { type: string }
+                time: { type: string }
+      responses:
+        '201':
+          description: Reservation created
+
+  /orders/{id}/receipt:
+    post:
+      summary: Generate or reprint digital and physical POS receipt with printer routing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                printerDestinations:
+                  type: array
+                  items: { type: string, enum: [kitchen, bar, receipt_printer] }
+      responses:
+        '200':
+          description: Receipt generated and routed to printers
+
+  /orders/{id}/bill/split:
+    post:
+      summary: Split order bill equally or by item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [splitType, partsCount]
+              properties:
+                splitType: { type: string, enum: [equal, by_item, custom] }
+                partsCount: { type: integer }
+      responses:
+        '200':
+          description: Bill split processed
+
+  /promotions/happy-hour:
+    get:
+      summary: List configured Happy Hour time-window offers and item discounts
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    startTime: { type: string }
+                    endTime: { type: string }
+                    discountPercent: { type: number }
+                    active: { type: boolean }
+
+  /reports/end-of-day:
+    get:
+      summary: Generate End of Day (Z-Report) with total sales, tax, tips, and cash drawer
+      responses:
+        '200':
+          description: End of Day report generated
+
+  /reports/server-sales:
+    get:
+      summary: Sales, covers served, and tip breakdown by waiter / server
+      responses:
+        '200':
+          description: Server sales breakdown
+
+  /reports/inventory-depletion:
+    get:
+      summary: Ingredient consumption and low stock depletion report
+      responses:
+        '200':
+          description: Inventory depletion report
+

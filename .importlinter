@@ -1,0 +1,53 @@
+[importlinter]
+root_packages =
+    config
+    core
+    tenants
+    identity
+    api
+    catalog
+    booking
+    dining
+    payments
+    members
+    crm
+    support
+    inventory
+    staffing
+    reports
+    files
+    onboarding
+    concierge
+
+[importlinter:contract:core-isolation]
+name = Core layer imports nothing from domain apps, identity, or tenants
+type = forbidden
+source_modules =
+    core
+forbidden_modules =
+    tenants
+    identity
+    api
+    catalog
+    booking
+    dining
+    payments
+    members
+    crm
+    support
+    inventory
+    staffing
+    reports
+    files
+    onboarding
+    concierge
+
+[importlinter:contract:layered-architecture]
+name = Layers: api depends on domains; domains depend on core and tenants/identity
+type = layers
+layers =
+    api
+    catalog | booking | dining | payments | members | crm | support | inventory | staffing | reports | files | onboarding | concierge
+    identity
+    tenants
+    core

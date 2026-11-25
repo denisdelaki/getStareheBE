@@ -1,0 +1,1 @@
+"""Crm asynchronous Celery tasks."""

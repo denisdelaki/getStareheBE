@@ -1,0 +1,128 @@
+[project]
+name = "starehe-backend"
+version = "0.1.0"
+description = "getStarehe Multi-Tenant Hospitality Backend"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<6.0",
+    "djangorestframework>=3.15.0",
+    "drf-spectacular>=0.28.0",
+    "psycopg[binary,pool]>=3.2.0",
+    "redis>=5.2.0",
+    "celery[redis]>=5.4.0",
+    "argon2-cffi>=23.1.0",
+    "cryptography>=43.0.0",
+    "django-environ>=0.11.2",
+    "django-cors-headers>=4.6.0",
+    "whitenoise>=6.8.0",
+    "python-json-logger>=3.2.0",
+    "django-storages[boto3]>=1.14.4",
+    "phonenumbers>=8.13.0",
+    "import-linter>=2.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "django-stubs[compatible-mypy]>=5.1.1",
+    "djangorestframework-stubs>=3.15.2",
+    "pytest>=8.3.0",
+    "pytest-django>=4.9.0",
+    "pytest-xdist>=3.6.0",
+    "factory-boy>=3.3.1",
+    "hypothesis>=6.119.0",
+    "coverage>=7.6.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "S",   # flake8-bandit (security)
+    "T20", # flake8-print
+]
+ignore = [
+    "S101", # allow assert in tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/migrations/*" = ["E501"]
+"*/tests/*" = ["S101", "S105", "S106"]
+"backend/conftest.py" = ["S105", "S106"]
+"backend/core/testing/*" = ["S105", "S106", "S107"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "core", "tenants", "identity", "api", "catalog", "booking", "dining", "payments", "members"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "backend"
+explicit_package_bases = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+check_untyped_defs = true
+disallow_any_generics = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+strict_equality = true
+
+[[tool.mypy.overrides]]
+module = [
+    "boto3.*",
+    "botocore.*",
+    "celery.*",
+    "environ.*",
+    "sentry_sdk.*",
+    "storages.*",
+    "phonenumbers.*",
+    "grimp.*",
+    "importlinter.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "core.*"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*", "*Tests"]
+python_functions = ["test_*"]
+addopts = "--strict-markers --no-migrations"
+testpaths = ["backend"]
+markers = [
+    "isolation: tests verifying multi-tenant isolation and security invariants",
+    "rls: tests verifying postgres row level security",
+    "concurrency: tests verifying race conditions and optimistic concurrency",
+]
+
+[tool.coverage.run]
+source = ["backend"]
+omit = [
+    "*/tests/*",
+    "*/migrations/*",
+    "config/wsgi.py",
+    "config/asgi.py",
+]

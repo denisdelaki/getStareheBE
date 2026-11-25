@@ -1,0 +1,96 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: starehe_db
+          POSTGRES_USER: starehe_owner
+          POSTGRES_PASSWORD: starehe_owner_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install Dependencies
+        run: uv sync --frozen
+
+      - name: Bootstrap Database Roles
+        run: |
+          PGPASSWORD=starehe_owner_pass psql -h localhost -U starehe_owner -d starehe_db -f scripts/bootstrap_db_roles.sql
+
+      - name: Run Ruff Linting
+        run: uv run ruff check backend
+
+      - name: Run Ruff Formatting Check
+        run: uv run ruff format --check backend
+
+      - name: Run Mypy Type Checking
+        run: uv run mypy backend
+
+      - name: Run Import Linter (Architecture Contracts)
+        run: uv run lint-imports
+
+      - name: Run Database Migrations
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+          DATABASE_URL: postgres://starehe_owner:starehe_owner_pass@localhost:5432/starehe_db
+          REDIS_URL: redis://localhost:6379/0
+        run: uv run python backend/manage.py migrate
+
+      - name: Run Pytest Suite & Isolation Harness
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+          DATABASE_URL: postgres://starehe_app:starehe_app_pass@localhost:5432/starehe_db
+          REDIS_URL: redis://localhost:6379/0
+        run: uv run pytest backend --cov=backend --cov-report=term-missing
+
+      - name: Check Deployment Settings
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          SECRET_KEY: ci-production-test-secret-key-must-be-long-and-secure-enough!
+          ALLOWED_HOSTS: localhost,getstarehe.com
+        run: uv run python backend/manage.py check --deploy
+
+      - name: Schema Generation and Contract Drift Diff
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.dev
+          USE_SQLITE: "1"
+        run: |
+          uv run python backend/manage.py spectacular --file schema.yaml
+          uv run python tools/scripts/diff_openapi_schema.py

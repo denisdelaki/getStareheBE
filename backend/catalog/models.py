@@ -1,0 +1,44 @@
+"""Catalog domain models: RoomType for hospitality lodging."""
+
+from django.db import models
+
+from core.concurrency.optimistic import ConcurrentUpdateMixin
+from core.tenancy.models import TenantOwnedModel
+
+
+class RoomType(TenantOwnedModel, ConcurrentUpdateMixin):
+    """
+    Hotel Room Type catalog definition:
+    - Tenant-isolated and protected by PostgreSQL RLS.
+    - Concurrent updates checked via optimistic versioning (ETag / If-Match).
+    - Base price stored in minor currency units (cents/cents equivalent).
+    """
+
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    base_occupancy = models.PositiveIntegerField(default=2)
+    max_occupancy = models.PositiveIntegerField(default=2)
+    base_price_minor = models.BigIntegerField()
+    currency = models.CharField(max_length=3, default="KES")
+    amenities = models.JSONField(default=list, blank=True)
+    images = models.JSONField(default=list, blank=True)
+    is_published = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "catalog_room_types"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "slug"],
+                name="unique_tenant_room_slug",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tenant_id", "is_published", "-created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.slug})"

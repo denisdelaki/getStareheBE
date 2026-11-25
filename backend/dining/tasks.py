@@ -1,0 +1,1 @@
+"""Dining asynchronous Celery tasks."""

@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: Starehe Platform Admin Control Plane API
+  version: 1.0.0
+  description: Multi-tenant control plane API for platform owner and administrators.
+servers:
+  - url: https://api.getstarehe.com/v1/platform
+    description: Production Platform Gateway
+paths:
+  /overview:
+    get:
+      summary: Retrieve platform-wide KPIs
+      operationId: getPlatformOverview
+      responses:
+        '200':
+          description: Aggregated platform statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformOverview'
+
+  /tenants:
+    get:
+      summary: List all managed tenants with filtering and pagination
+      operationId: listPlatformTenants
+      parameters:
+        - name: query
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: plan
+          in: query
+          schema: { type: string }
+        - name: country
+          in: query
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 10 }
+      responses:
+        '200':
+          description: Paginated tenant list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTenants'
+
+  /tenants/{tenantId}/status:
+    patch:
+      summary: Update tenant lifecycle status (suspend, reactivate)
+      operationId: updateTenantStatus
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status:
+                  type: string
+                  enum: [active, suspended, onboarding, past_due, cancelled]
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Tenant status updated
+        '403':
+          description: Forbidden or step-up authentication required
+
+  /onboarding/drafts:
+    post:
+      summary: Save or create an onboarding draft
+      operationId: saveOnboardingDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingDraft'
+      responses:
+        '200':
+          description: Draft saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingDraft'
+
+  /onboarding/subdomains/check:
+    get:
+      summary: Check if a subdomain is valid and available
+      operationId: checkSubdomainAvailability
+      parameters:
+        - name: subdomain
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Availability check result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available: { type: boolean }
+                  reason: { type: string }
+
+components:
+  schemas:
+    PlatformOverview:
+      type: object
+      required: [activeTenants, mrrMinorUnits, monthlyBookings, uptimePercent]
+      properties:
+        activeTenants: { type: integer }
+        onboardingThisWeek: { type: integer }
+        mrrFormatted: { type: string }
+        mrrGrowthText: { type: string }
+        monthlyBookings: { type: integer }
+        uptimePercent: { type: number }
+        totalHotels: { type: integer }
+        totalCountries: { type: integer }
+
+    PlatformTenantItem:
+      type: object
+      required: [id, name, subdomain, plan, priceDisplay, status]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        subdomain: { type: string }
+        country: { type: string }
+        propertyType: { type: string }
+        isDiningOnly: { type: boolean }
+        roomsCount: { type: integer }
+        plan: { type: string }
+        planFormatted: { type: string }
+        usageDisplay: { type: string }
+        featuresDisplay: { type: string }
+        features:
+          type: array
+          items: { type: string }
+        status:
+          type: string
+          enum: [active, onboarding, suspended, past_due, cancelled]
+        bookingsCount: { type: integer }
+        diningOrdersCount: { type: integer }
+
+    PaginatedTenants:
+      type: object
+      required: [items, total, page, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformTenantItem'
+        total: { type: integer }
+        page: { type: integer }
+        totalPages: { type: integer }
+
+    OnboardingDraft:
+      type: object
+      required: [hotelName, propertyType, country, ownerEmail, subdomain]
+      properties:
+        id: { type: string }
+        hotelName: { type: string }
+        propertyType: { type: string }
+        country: { type: string }
+        roomsCount: { type: integer }
+        ownerEmail: { type: string }
+        subdomain: { type: string }
+        step: { type: integer }
+        plan: { type: string }
+        features:
+          type: array
+          items: { type: string }
+        isDiningOnly: { type: boolean }

@@ -1,0 +1,330 @@
+openapi: 3.1.0
+info:
+  title: Starehe Multi-Tenant Member Authentication API
+  version: 1.0.0
+  description: Tenant-bound authentication, session lifecycle, and identity endpoints for Starehe Member Portal.
+servers:
+  - url: /api
+    description: Host-bound Tenant API Gateway
+
+paths:
+  /auth/login:
+    post:
+      summary: Member credential sign-in
+      operationId: loginMember
+      parameters:
+        - name: X-Tenant-Id
+          in: header
+          required: false
+          description: Optional routing hint (authoritative tenant derived from Host)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberLoginRequest'
+      responses:
+        '200':
+          description: Successfully authenticated; sets httpOnly session cookie
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: starehe_session=s_abc123; Path=/api/auth; HttpOnly; Secure; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '401':
+          description: Generic authentication failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthErrorResponse'
+        '403':
+          description: Verification or MFA required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthErrorResponse'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthErrorResponse'
+
+  /auth/logout:
+    post:
+      summary: Terminate session and invalidate refresh token
+      operationId: logoutMember
+      responses:
+        '204':
+          description: Session revoked; clears session cookie
+
+  /auth/refresh:
+    post:
+      summary: Rotate access token using httpOnly refresh cookie
+      operationId: refreshSession
+      responses:
+        '200':
+          description: Rotated access token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '401':
+          description: Expired or invalid refresh token
+
+  /auth/session:
+    get:
+      summary: Retrieve current authenticated member session
+      operationId: getSession
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '401':
+          description: Unauthenticated
+
+  /auth/me:
+    get:
+      summary: Lightweight user identity check (safe for public-site hydration)
+      operationId: getMe
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          description: Not logged in
+
+  /auth/register:
+    post:
+      summary: Join tenant loyalty program
+      operationId: registerMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRegisterRequest'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '409':
+          description: Generic error or account conflict
+
+  /auth/forgot-password:
+    post:
+      summary: Request password reset link or SMS code
+      operationId: forgotPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier]
+              properties:
+                identifier:
+                  type: string
+                  description: Email or mobile phone number
+      responses:
+        '200':
+          description: Always returns same message without leaking existence
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: If an account exists, we've sent instructions.
+
+  /auth/reset-password:
+    post:
+      summary: Set new password via single-use reset token
+      operationId: resetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                newPassword:
+                  type: string
+                  minLength: 12
+      responses:
+        '200':
+          description: Password updated; prior sessions revoked
+        '400':
+          description: Expired or invalid token
+
+  /auth/verify:
+    post:
+      summary: Confirm email address with token
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        '200':
+          description: Email verified
+
+  /auth/mfa:
+    post:
+      summary: Verify two-factor code during step-up auth
+      operationId: verifyMfa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken, code]
+              properties:
+                mfaToken:
+                  type: string
+                code:
+                  type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+
+components:
+  schemas:
+    MemberLoginRequest:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier:
+          type: string
+          description: Email address or international/local mobile number
+        password:
+          type: string
+        captchaToken:
+          type: string
+          nullable: true
+        rememberMe:
+          type: boolean
+          default: false
+
+    MemberRegisterRequest:
+      type: object
+      required: [firstName, lastName, email, password]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          nullable: true
+        password:
+          type: string
+          minLength: 12
+        marketingConsent:
+          type: boolean
+          default: false
+        referralCode:
+          type: string
+          nullable: true
+
+    AuthUser:
+      type: object
+      required: [id, email, tenantId, displayName, roles]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        displayName:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        tenantId:
+          type: string
+        tier:
+          type: string
+          example: Member
+        pointsBalance:
+          type: integer
+          example: 3450
+
+    AuthSessionResponse:
+      type: object
+      required: [user, accessToken, sessionExpiresAt, csrfToken]
+      properties:
+        user:
+          $ref: '#/components/schemas/AuthUser'
+        accessToken:
+          type: string
+          description: Short-lived in-memory JWT
+        sessionExpiresAt:
+          type: string
+          format: date-time
+        csrfToken:
+          type: string
+
+    AuthErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          enum:
+            - INVALID_CREDENTIALS
+            - RATE_LIMITED
+            - EMAIL_NOT_VERIFIED
+            - MFA_REQUIRED
+            - TENANT_MISMATCH
+            - TENANT_SUSPENDED
+            - ACCOUNTS_DISABLED
+            - PROVIDER_ERROR
+        message:
+          type: string
+        retryAfterSeconds:
+          type: integer
+          nullable: true
+        mfaToken:
+          type: string
+          nullable: true
