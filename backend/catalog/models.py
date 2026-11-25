@@ -40,5 +40,102 @@ class RoomType(TenantOwnedModel, ConcurrentUpdateMixin):
             models.Index(fields=["tenant_id", "is_published", "-created_at"]),
         ]
 
+
+class Room(TenantOwnedModel, ConcurrentUpdateMixin):
+    """
+    Physical Room Unit inventory item:
+    - Associated with a RoomType.
+    - Tracked by room_number (e.g. '101', 'Penthouse A').
+    - Status: available, occupied, cleaning, maintenance, out_of_order.
+    - Optimistic concurrency control via version & ETag.
+    """
+
+    STATUS_CHOICES = (
+        ("available", "Available"),
+        ("occupied", "Occupied"),
+        ("cleaning", "Cleaning"),
+        ("maintenance", "Maintenance"),
+        ("out_of_order", "Out of Order"),
+    )
+
+    room_type = models.ForeignKey(
+        RoomType,
+        on_delete=models.PROTECT,
+        related_name="rooms",
+        db_index=True,
+    )
+    room_number = models.CharField(max_length=50)
+    floor = models.CharField(max_length=50, blank=True, default="")
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default="available",
+        db_index=True,
+    )
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "catalog_rooms"
+        ordering = ["room_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "room_number"],
+                name="unique_tenant_room_number",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tenant_id", "status"]),
+        ]
+
+class Room(TenantOwnedModel, ConcurrentUpdateMixin):
+    """
+    Physical Room Unit inventory item:
+    - Associated with a RoomType.
+    - Tracked by room_number (e.g. '101', 'Penthouse A').
+    - Status: available, occupied, cleaning, maintenance, out_of_order.
+    - Optimistic concurrency control via version & ETag.
+    """
+
+    STATUS_CHOICES = (
+        ("available", "Available"),
+        ("occupied", "Occupied"),
+        ("cleaning", "Cleaning"),
+        ("maintenance", "Maintenance"),
+        ("out_of_order", "Out of Order"),
+    )
+
+    room_type = models.ForeignKey(
+        RoomType,
+        on_delete=models.PROTECT,
+        related_name="rooms",
+        db_index=True,
+    )
+    room_number = models.CharField(max_length=50)
+    floor = models.CharField(max_length=50, blank=True, default="")
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default="available",
+        db_index=True,
+    )
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "catalog_rooms"
+        ordering = ["room_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "room_number"],
+                name="unique_tenant_room_number",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tenant_id", "status"]),
+        ]
+
     def __str__(self) -> str:
-        return f"{self.name} ({self.slug})"
+        return f"Room {self.room_number} ({self.status})"
