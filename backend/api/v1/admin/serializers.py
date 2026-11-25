@@ -76,3 +76,60 @@ class AdminRoomStatusUpdateSerializer(serializers.Serializer[Any]):
         choices=["available", "occupied", "cleaning", "maintenance", "out_of_order"],
     )
     notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class AdminMenuItemSerializer(serializers.Serializer[Any]):
+    """ADM-MNU-001: Staff view of menu item with cost and station."""
+
+    id = serializers.UUIDField()
+    categoryId = serializers.UUIDField(source="category_id")
+    categoryName = serializers.SerializerMethodField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    description = serializers.CharField()
+    priceMinor = serializers.IntegerField(source="price_minor")
+    currency = serializers.CharField()
+    station = serializers.CharField()
+    dietaryTags = serializers.ListField(child=serializers.CharField(), source="dietary_tags")
+    allergens = serializers.ListField(child=serializers.CharField())
+    imageUrl = serializers.CharField(source="image_url", allow_blank=True)
+    isAvailable = serializers.BooleanField(source="is_available")
+    version = serializers.IntegerField()
+    updatedAt = serializers.DateTimeField(source="updated_at")
+
+    def get_categoryName(self, obj: Any) -> str:
+        cat = getattr(obj, "category", None)
+        return str(cat.name) if cat else ""
+
+
+class AdminMenuItemCreateUpdateSerializer(serializers.Serializer[Any]):
+    """ADM-MNU-002 & ADM-MNU-003: Create or update menu item details."""
+
+    categoryId = serializers.UUIDField(source="category_id")
+    name = serializers.CharField(max_length=255)
+    slug = serializers.SlugField(max_length=255)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    priceMinor = serializers.IntegerField(source="price_minor")
+    currency = serializers.CharField(required=False, default="KES", max_length=3)
+    station = serializers.ChoiceField(
+        choices=["kitchen", "bar", "grill", "pastry"],
+        default="kitchen",
+    )
+    dietaryTags = serializers.ListField(
+        child=serializers.CharField(),
+        source="dietary_tags",
+        required=False,
+        default=list,
+    )
+    allergens = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        default=list,
+    )
+    imageUrl = serializers.CharField(
+        source="image_url",
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+    isAvailable = serializers.BooleanField(source="is_available", required=False, default=True)

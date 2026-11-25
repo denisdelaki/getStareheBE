@@ -8,6 +8,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.v1.admin.serializers import (
+    AdminMenuItemCreateUpdateSerializer,
+    AdminMenuItemSerializer,
     AdminRoomCreateSerializer,
     AdminRoomListItemSerializer,
     AdminRoomStatusUpdateSerializer,
@@ -23,6 +25,8 @@ from core.concurrency.optimistic import check_optimistic_concurrency
 from core.errors.catalog import NotFoundError
 from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability, HasPermission, IsAudience
+from dining.selectors import get_menu_item_by_id, list_admin_menu_items
+from dining.services import create_menu_item, update_menu_item
 from identity.authentication import AdminSessionAuthentication
 
 
@@ -162,4 +166,106 @@ class AdminRoomStatusUpdateView(APIView):
         out_serializer = AdminRoomListItemSerializer(updated_room)
         res = Response(out_serializer.data, status=status.HTTP_200_OK)
         res["ETag"] = updated_room.get_etag()
+        return res
+
+
+class AdminMenuItemsView(APIView):
+    """ADM-MNU-001 & ADM-MNU-002: List and create menu dishes in dining catalog."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("dining"),
+    ]
+
+    @extend_schema(
+        summary="List Admin Menu Items",
+        responses={200: AdminMenuItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        station = request.query_params.get("station")
+        category_id = request.query_params.get("categoryId")
+        qs = list_admin_menu_items(tenant_id, station=station, category_id=category_id)
+
+        paginator = Base64CursorPagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+
+        if page is None:
+            serializer = AdminMenuItemSerializer(qs, many=True)
+            return Response({"items": serializer.data, "nextCursor": None, "hasMore": False})
+
+        serializer = AdminMenuItemSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+
+    @extend_schema(
+        summary="Create Menu Item",
+        request=AdminMenuItemCreateUpdateSerializer,
+        responses={201: AdminMenuItemSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        serializer = AdminMenuItemCreateUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        actor_id = str(request.user.id)
+        item = create_menu_item(
+            tenant_id=tenant_id,
+            data=serializer.validated_data,
+            actor_id=actor_id,
+        )
+
+        out_serializer = AdminMenuItemSerializer(item)
+        res = Response(out_serializer.data, status=status.HTTP_201_CREATED)
+        res["ETag"] = item.get_etag()
+        return res
+
+
+class AdminMenuItemDetailView(APIView):
+    """ADM-MNU-003: Update dish details, price, recipe, allergens, or station."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("dining"),
+    ]
+
+    @extend_schema(
+        summary="Update Menu Item",
+        request=AdminMenuItemCreateUpdateSerializer,
+        responses={200: AdminMenuItemSerializer},
+    )
+    def put(self, request: Request, id: str) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        item = get_menu_item_by_id(tenant_id, id)
+        if not item:
+            raise NotFoundError(f"Menu item '{id}' not found.")
+
+        # Optimistic concurrency check (If-Match)
+        check_optimistic_concurrency(item, request)
+
+        serializer = AdminMenuItemCreateUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        actor_id = str(request.user.id)
+        updated_item = update_menu_item(
+            item=item,
+            data=serializer.validated_data,
+            actor_id=actor_id,
+        )
+
+        out_serializer = AdminMenuItemSerializer(updated_item)
+        res = Response(out_serializer.data, status=status.HTTP_200_OK)
+        res["ETag"] = updated_item.get_etag()
         return res

@@ -75,3 +75,29 @@ class PublicRoomDetailSerializer(PublicRoomListItemSerializer):
     """PUB-CAT-003: Full room type detail, amenities, and policies."""
 
     version = serializers.IntegerField()
+
+
+class PublicMenuItemSerializer(serializers.Serializer[Any]):
+    """PUB-DIN-001: Individual dish inside public culinary menu category."""
+
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    description = serializers.CharField()
+    priceMinor = serializers.IntegerField()
+    currency = serializers.CharField()
+    station = serializers.CharField()
+    dietaryTags = serializers.ListField(child=serializers.CharField(), default=list)
+    allergens = serializers.ListField(child=serializers.CharField(), default=list)
+    imageUrl = serializers.CharField(allow_blank=True, default="")
+    isAvailable = serializers.BooleanField()
+
+
+class PublicMenuCategorySerializer(serializers.Serializer[Any]):
+    """PUB-DIN-001: Menu category grouping dishes for public diner view."""
+
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    description = serializers.CharField()
+    items = PublicMenuItemSerializer(many=True)

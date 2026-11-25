@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.v1.public.serializers import (
+    PublicMenuCategorySerializer,
     PublicRoomDetailSerializer,
     PublicRoomListItemSerializer,
     PublicTenantConfigSerializer,
@@ -22,6 +23,7 @@ from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability
 from core.sessions.cookie_helpers import generate_csrf_token, set_csrf_cookie
 from core.tenancy.context import get_active_tenant_id
+from dining.selectors import list_public_menu
 from tenants.selectors import (
     get_tenant_config_payload,
     get_tenant_theme_payload,
@@ -155,5 +157,33 @@ class PublicRoomDetailView(APIView):
         response = Response(serializer.data, status=status.HTTP_200_OK)
         response["ETag"] = room.get_etag()
         response["Cache-Control"] = "public, max-age=300"
+        response["Vary"] = "Host, Accept-Encoding"
+        return response
+
+
+class PublicDiningMenuView(APIView):
+    """PUB-DIN-001: Fetch culinary menu items grouped by category with dietary tags."""
+
+    permission_classes = [HasCapability("dining")]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Get Public Dining Menu",
+        responses={200: PublicMenuCategorySerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id:
+            raise NotFoundError("Tenant could not be resolved from Host header.")
+
+        menu_data = list_public_menu(tenant_id)
+        serializer = PublicMenuCategorySerializer(menu_data, many=True)
+        response = Response(serializer.data, status=status.HTTP_200_OK)
+        # CDN cacheable 60s per inventory spec with Host Vary
+        response["Cache-Control"] = "public, max-age=60"
         response["Vary"] = "Host, Accept-Encoding"
         return response

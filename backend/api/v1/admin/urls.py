@@ -3,6 +3,8 @@
 from django.urls import path
 
 from api.v1.admin.views import (
+    AdminMenuItemDetailView,
+    AdminMenuItemsView,
     AdminRoomsInventoryView,
     AdminRoomStatusUpdateView,
     AdminRoomTypesListView,
@@ -19,4 +21,8 @@ urlpatterns = [
     ),
     # Room types catalog (ADM-CAT-001)
     path("rooms/types", AdminRoomTypesListView.as_view(), name="admin-room-types-list"),
+    # Menu Items catalog (ADM-MNU-001, ADM-MNU-002)
+    path("menu/items", AdminMenuItemsView.as_view(), name="admin-menu-items"),
+    # Menu Item update (ADM-MNU-003)
+    path("menu/items/<uuid:id>", AdminMenuItemDetailView.as_view(), name="admin-menu-item-detail"),
 ]
