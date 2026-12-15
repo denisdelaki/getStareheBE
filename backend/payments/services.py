@@ -1,5 +1,6 @@
 """Payments mutation services (business logic and transaction lifecycles)."""
 
+from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID, uuid4
 
@@ -218,5 +219,60 @@ def process_stripe_webhook(event: dict[str, Any]) -> PaymentTransaction | None:
             resource_type="PaymentTransaction",
             resource_id=str(tx.id),
             changes={"status": tx.status, "event_type": event_type, "source": "stripe"},
+        )
+        return tx
+
+
+def refund_payment(
+    tenant_id: UUID | str,
+    payment_id: UUID | str,
+    reason: str,
+    actor_id: str | None = None,
+) -> PaymentTransaction:
+    """
+    ADM-PAY-002: Issues a tenant-scoped refund for a settled payment transaction.
+    """
+    clean_reason = (reason or "").strip()
+    if not clean_reason:
+        raise ValidationError("A refund reason is required.")
+
+    tx = cast(
+        PaymentTransaction | None,
+        PaymentTransaction.objects.filter(tenant_id=tenant_id, id=payment_id).first(),
+    )
+    if not tx:
+        raise NotFoundError(f"Payment transaction '{payment_id}' not found.")
+
+    if tx.status == "refunded":
+        raise ValidationError("This transaction has already been refunded.")
+    if tx.status != "succeeded":
+        raise ValidationError(
+            f"Only settled (paid) transactions can be refunded (current status: '{tx.status}')."
+        )
+
+    with transaction.atomic():
+        meta = dict(tx.metadata) if isinstance(tx.metadata, dict) else {}
+        meta["refundReason"] = clean_reason
+        meta["refundedAt"] = datetime.now(UTC).isoformat()
+        if actor_id:
+            meta["refundedBy"] = actor_id
+
+        tx.status = "refunded"
+        tx.metadata = meta
+        tx.version += 1
+        tx.save(update_fields=["status", "metadata", "version", "updated_at"])
+
+        record_audit_event(
+            tenant_id=str(tenant_id),
+            action="payments.transaction.refunded",
+            user_id=actor_id,
+            resource_type="PaymentTransaction",
+            resource_id=str(tx.id),
+            changes={
+                "reference": tx.reference,
+                "status": "refunded",
+                "reason": clean_reason,
+                "amount_minor": tx.amount_minor,
+            },
         )
         return tx

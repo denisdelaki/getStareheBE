@@ -361,3 +361,148 @@ class TestCheckoutAndWebhooks:
         client = TenantClient(host="hotela.getstarehe.com", audience="public")
         res = client.get(f"/api/v1/public/payments/{foreign_tx.id}/status")
         assert res.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
+class TestAdminPaymentsOperations:
+    def test_admin_payments_list_and_refund_tenant_scoped(
+        self,
+        hotel_tenant: Tenant,
+        other_tenant: Tenant,
+        hotel_staff_client: TenantClient,
+        sample_room_and_booking: tuple[Room, Booking],
+    ) -> None:
+        """ADM-PAY-001 & ADM-PAY-002: Admin sees only own tenant transactions, KPIs, and refunds."""
+        _, booking = sample_room_and_booking
+
+        paid_tx = cast(
+            PaymentTransaction,
+            PaymentTransaction.unscoped.create(
+                tenant_id=hotel_tenant.id,
+                reference="PAY-HOTELA-PAID",
+                booking_id=booking.id,
+                amount_minor=12390000,
+                currency="KES",
+                gateway="mpesa",
+                payment_method="mpesa_stk",
+                status="succeeded",
+                gateway_reference="ws_CO_hotela_paid",
+                phone_number="+254700987654",
+            ),
+        )
+        PaymentTransaction.unscoped.create(
+            tenant_id=hotel_tenant.id,
+            reference="PAY-HOTELA-PEND",
+            amount_minor=500000,
+            currency="KES",
+            gateway="stripe",
+            payment_method="card",
+            status="pending",
+            gateway_reference="pi_hotela_pend",
+            metadata={"guestName": "Amina Hassan", "description": "Spa reservation deposit"},
+        )
+        foreign_tx = cast(
+            PaymentTransaction,
+            PaymentTransaction.unscoped.create(
+                tenant_id=other_tenant.id,
+                reference="PAY-HOTELB-FOREIGN",
+                amount_minor=9990000,
+                currency="KES",
+                gateway="mpesa",
+                payment_method="mpesa_stk",
+                status="succeeded",
+                gateway_reference="ws_CO_hotelb_foreign",
+                metadata={"guestName": "Foreign Guest"},
+            ),
+        )
+
+        # 1. List payments for Tenant A
+        list_res = hotel_staff_client.get("/api/v1/admin/payments")
+        assert list_res.status_code == status.HTTP_200_OK
+        payload = list_res.json()
+        refs = [item["reference"] for item in payload["items"]]
+        assert "PAY-HOTELA-PAID" in refs
+        assert "PAY-HOTELA-PEND" in refs
+        assert "PAY-HOTELB-FOREIGN" not in refs
+
+        paid_item = next(
+            item for item in payload["items"] if item["reference"] == "PAY-HOTELA-PAID"
+        )
+        assert paid_item["guestName"] == "David Livingstone"
+        assert "Serena Mountain Villa" in paid_item["description"]
+        assert paid_item["displayStatus"] == "Paid"
+        assert paid_item["amount"] == 123900.0
+
+        summary = payload["summary"]
+        assert summary["collectedMinor"] == 12390000
+        assert summary["pendingMinor"] == 500000
+        assert summary["pendingCount"] == 1
+        assert summary["refundedMinor"] == 0
+        assert summary["refundedCount"] == 0
+        assert summary["totalCount"] == 2
+        assert summary["successRate"] == 100.0
+
+        # 2. Cross-tenant refund is rejected with 404
+        cross_refund = hotel_staff_client.post(
+            f"/api/v1/admin/payments/{foreign_tx.id}/refund",
+            data={"reason": "Should not access other tenant"},
+        )
+        assert cross_refund.status_code == status.HTTP_404_NOT_FOUND
+
+        # 3. Refund Tenant A's settled transaction
+        refund_res = hotel_staff_client.post(
+            f"/api/v1/admin/payments/{paid_tx.id}/refund",
+            data={"reason": "Guest cancelled itinerary"},
+        )
+        assert refund_res.status_code == status.HTTP_200_OK
+        refund_data = refund_res.json()
+        assert refund_data["payment"]["status"] == "refunded"
+        assert refund_data["payment"]["displayStatus"] == "Refunded"
+        assert refund_data["payment"]["refundReason"] == "Guest cancelled itinerary"
+        assert refund_data["summary"]["collectedMinor"] == 0
+        assert refund_data["summary"]["refundedMinor"] == 12390000
+        assert refund_data["summary"]["refundedCount"] == 1
+
+        # 4. Double-refund is rejected with 400
+        repeat_res = hotel_staff_client.post(
+            f"/api/v1/admin/payments/{paid_tx.id}/refund",
+            data={"reason": "Duplicate refund attempt"},
+        )
+        assert repeat_res.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_admin_guests_list_tenant_scoped(
+        self,
+        hotel_tenant: Tenant,
+        other_tenant: Tenant,
+        hotel_staff_client: TenantClient,
+        sample_room_and_booking: tuple[Room, Booking],
+    ) -> None:
+        """ADM-GST-001: Admin guests returns only active tenant members and booking guests."""
+        User.objects.create_user(
+            email="member.a@example.com",
+            password="MemberPassword123!",
+            first_name="Amina",
+            last_name="TenantA",
+            audience="member",
+            tenant=hotel_tenant,
+        )
+        User.objects.create_user(
+            email="member.b@example.com",
+            password="MemberPassword123!",
+            first_name="Other",
+            last_name="TenantB",
+            audience="member",
+            tenant=other_tenant,
+        )
+
+        res = hotel_staff_client.get("/api/v1/admin/guests")
+        assert res.status_code == status.HTTP_200_OK
+        items = res.json()["items"]
+        emails = {g["email"] for g in items}
+        assert "member.a@example.com" in emails
+        assert "david@expedition.org" in emails
+        assert "member.b@example.com" not in emails
+
+        david = next(g for g in items if g["email"] == "david@expedition.org")
+        assert david["staysCount"] == 1
+        assert david["lifetimeValue"] == 123900.0

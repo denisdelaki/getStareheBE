@@ -15,10 +15,14 @@ from rest_framework.views import APIView
 from api.v1.admin.serializers import (
     AdminBookingCheckInSerializer,
     AdminBookingListItemSerializer,
+    AdminGuestListItemSerializer,
     AdminKitchenOrderSerializer,
     AdminKitchenOrderStatusUpdateSerializer,
     AdminMenuItemCreateUpdateSerializer,
     AdminMenuItemSerializer,
+    AdminPaymentRefundRequestSerializer,
+    AdminPaymentRefundResponseSerializer,
+    AdminPaymentsListResponseSerializer,
     AdminRoomCreateSerializer,
     AdminRoomListItemSerializer,
     AdminRoomStatusUpdateSerializer,
@@ -80,6 +84,12 @@ from dining.services import (
 from identity.authentication import AdminSessionAuthentication
 from identity.models import User
 from identity.services import create_tenant_employee, reset_tenant_employee_password
+from payments.selectors import (
+    enrich_payments_for_admin,
+    get_admin_payments_summary,
+    list_admin_payments,
+)
+from payments.services import refund_payment
 from tenants.models import Tenant
 
 
@@ -950,3 +960,222 @@ class AdminStaffResetPasswordView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class AdminPaymentsListView(APIView):
+    """ADM-PAY-001: Lists tenant-scoped payment transactions and live KPI summary."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasPermission("payments:read"),
+    ]
+
+    @extend_schema(
+        summary="List Tenant Payment Transactions",
+        responses={200: AdminPaymentsListResponseSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        status_filter = request.query_params.get("status")
+        search_query = (request.query_params.get("search") or "").strip().lower()
+
+        qs = list_admin_payments(tenant_id=tenant_id, status_filter=status_filter)
+        enriched = enrich_payments_for_admin(tenant_id=tenant_id, transactions=list(qs))
+
+        if search_query:
+            enriched = [
+                item
+                for item in enriched
+                if search_query in str(item.get("reference", "")).lower()
+                or search_query in str(item.get("id", "")).lower()
+                or search_query in str(item.get("guestName", "")).lower()
+                or search_query in str(item.get("description", "")).lower()
+                or search_query in str(item.get("method", "")).lower()
+                or search_query in str(item.get("gatewayReference", "")).lower()
+                or search_query in str(item.get("phoneNumber", "")).lower()
+            ]
+
+        summary = get_admin_payments_summary(tenant_id=tenant_id)
+        return Response(
+            {
+                "items": enriched,
+                "summary": summary,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminPaymentRefundView(APIView):
+    """ADM-PAY-002: Issues a refund on a tenant-scoped settled payment transaction."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasPermission("payments:write"),
+    ]
+
+    @extend_schema(
+        summary="Refund Tenant Payment Transaction",
+        request=AdminPaymentRefundRequestSerializer,
+        responses={200: AdminPaymentRefundResponseSerializer, 400: dict, 404: dict},
+    )
+    def post(self, request: Request, payment_id: str) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        req_serializer = AdminPaymentRefundRequestSerializer(data=request.data or {})
+        req_serializer.is_valid(raise_exception=True)
+        reason = req_serializer.validated_data["reason"]
+
+        updated_tx = refund_payment(
+            tenant_id=tenant_id,
+            payment_id=str(payment_id),
+            reason=reason,
+            actor_id=str(request.user.id) if request.user else None,
+        )
+        enriched_payment = enrich_payments_for_admin(
+            tenant_id=tenant_id,
+            transactions=[updated_tx],
+        )[0]
+        summary = get_admin_payments_summary(tenant_id=tenant_id)
+        return Response(
+            {
+                "payment": enriched_payment,
+                "summary": summary,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminGuestsListView(APIView):
+    """ADM-GST-001: Lists tenant-scoped guests aggregated from members and bookings."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasPermission("guests:read"),
+    ]
+
+    @extend_schema(
+        summary="List Tenant Guests",
+        responses={200: AdminGuestListItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        guests_by_email: dict[str, dict[str, Any]] = {}
+
+        members = User.objects.filter(
+            tenant_id=tenant_id,
+            audience="member",
+        ).order_by("-created_at")
+
+        for member in members:
+            email_key = member.email.lower()
+            full_name = f"{member.first_name} {member.last_name}".strip() or member.email
+            prefs_dict = member.preferences if isinstance(member.preferences, dict) else {}
+            prefs_parts = [
+                f"{k}: {v}"
+                for k, v in prefs_dict.items()
+                if v not in (None, "", False)
+            ]
+            guests_by_email[email_key] = {
+                "id": str(member.id),
+                "name": full_name,
+                "email": member.email,
+                "phone": member.phone or "",
+                "staysCount": 0,
+                "lifetimeMinor": 0,
+                "currency": "KES",
+                "isMember": True,
+                "nextVisit": "—",
+                "nextVisitDetails": "",
+                "preferences": " · ".join(prefs_parts),
+                "notes": "",
+                "createdAt": member.created_at,
+            }
+
+        today = date.today()
+        bookings = list_admin_bookings(tenant_id)
+        for booking in bookings:
+            email_key = (booking.guest_email or "").strip().lower()
+            if not email_key:
+                continue
+            entry = guests_by_email.get(email_key)
+            if entry is None:
+                full_name = (
+                    f"{booking.guest_first_name} {booking.guest_last_name}".strip()
+                    or booking.guest_email
+                )
+                entry = {
+                    "id": f"booking-{booking.id}",
+                    "name": full_name,
+                    "email": booking.guest_email,
+                    "phone": booking.guest_phone or "",
+                    "staysCount": 0,
+                    "lifetimeMinor": 0,
+                    "currency": booking.currency or "KES",
+                    "isMember": False,
+                    "nextVisit": "—",
+                    "nextVisitDetails": "",
+                    "preferences": "",
+                    "notes": booking.special_requests or "",
+                    "createdAt": booking.created_at,
+                }
+                guests_by_email[email_key] = entry
+
+            entry["staysCount"] += 1
+            entry["lifetimeMinor"] += int(booking.total_minor or 0)
+            entry["currency"] = booking.currency or entry["currency"]
+            if not entry["phone"] and booking.guest_phone:
+                entry["phone"] = booking.guest_phone
+            if not entry["notes"] and booking.special_requests:
+                entry["notes"] = booking.special_requests
+            if booking.check_in >= today and entry["nextVisit"] == "—":
+                entry["nextVisit"] = booking.check_in.isoformat()
+                entry["nextVisitDetails"] = (
+                    f"{booking.room_title}, {booking.check_in.isoformat()} – "
+                    f"{booking.check_out.isoformat()}"
+                )
+
+        items: list[dict[str, Any]] = []
+        for entry in guests_by_email.values():
+            stays_count = int(entry["staysCount"])
+            if stays_count >= 3:
+                segment = "Gold member"
+            elif stays_count >= 2:
+                segment = "Returning"
+            else:
+                segment = "Member" if entry["isMember"] else "Guest"
+
+            items.append(
+                {
+                    "id": entry["id"],
+                    "name": entry["name"],
+                    "email": entry["email"],
+                    "phone": entry["phone"],
+                    "staysCount": stays_count,
+                    "stays": f"{stays_count} {'stay' if stays_count == 1 else 'stays'}",
+                    "lifetimeValue": round(int(entry["lifetimeMinor"]) / 100, 2),
+                    "currency": entry["currency"],
+                    "segment": segment,
+                    "nextVisit": entry["nextVisit"],
+                    "nextVisitDetails": entry["nextVisitDetails"],
+                    "preferences": entry["preferences"],
+                    "notes": entry["notes"],
+                    "createdAt": entry["createdAt"],
+                }
+            )
+
+        serializer = AdminGuestListItemSerializer(items, many=True)
+        return Response({"items": serializer.data}, status=status.HTTP_200_OK)

@@ -6,10 +6,13 @@ from api.v1.admin.views import (
     AdminBookingCheckInView,
     AdminBookingsView,
     AdminBookingTimelineView,
+    AdminGuestsListView,
     AdminKitchenOrderStatusUpdateView,
     AdminKitchenOrdersView,
     AdminMenuItemDetailView,
     AdminMenuItemsView,
+    AdminPaymentRefundView,
+    AdminPaymentsListView,
     AdminRoomsInventoryView,
     AdminRoomStatusUpdateView,
     AdminRoomTypesListView,
@@ -83,4 +86,13 @@ urlpatterns = [
         AdminStaffResetPasswordView.as_view(),
         name="admin-staff-reset-password",
     ),
+    # Tenant payment transactions & refunds (ADM-PAY-001, ADM-PAY-002)
+    path("payments", AdminPaymentsListView.as_view(), name="admin-payments-list"),
+    path(
+        "payments/<uuid:payment_id>/refund",
+        AdminPaymentRefundView.as_view(),
+        name="admin-payment-refund",
+    ),
+    # Tenant guests / CRM directory (ADM-GST-001)
+    path("guests", AdminGuestsListView.as_view(), name="admin-guests-list"),
 ]

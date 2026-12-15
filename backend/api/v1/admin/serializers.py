@@ -481,3 +481,85 @@ class AdminStaffResetPasswordRequestSerializer(serializers.Serializer[Any]):
     """Optional reason when tenant admin resets an employee's password."""
 
     reason = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
+
+
+class AdminPaymentTransactionSerializer(serializers.Serializer[Any]):
+    """ADM-PAY-001: Tenant-scoped payment transaction ledger item."""
+
+    id = serializers.UUIDField()
+    reference = serializers.CharField()
+    tenantId = serializers.UUIDField()
+    guestName = serializers.CharField()
+    description = serializers.CharField()
+    gateway = serializers.CharField()
+    paymentMethod = serializers.CharField()
+    method = serializers.CharField()
+    methodDisplay = serializers.CharField()
+    amountMinor = serializers.IntegerField()
+    amount = serializers.FloatField()
+    currency = serializers.CharField()
+    status = serializers.CharField()
+    displayStatus = serializers.CharField()
+    bookingId = serializers.UUIDField(allow_null=True)
+    orderId = serializers.UUIDField(allow_null=True)
+    gatewayReference = serializers.CharField(allow_blank=True)
+    phoneNumber = serializers.CharField(allow_blank=True)
+    failureReason = serializers.CharField(allow_blank=True)
+    refundReason = serializers.CharField(allow_blank=True)
+    createdAt = serializers.DateTimeField()
+    updatedAt = serializers.DateTimeField()
+    version = serializers.IntegerField()
+
+
+class AdminPaymentsSummarySerializer(serializers.Serializer[Any]):
+    """ADM-PAY-001: Live database KPI aggregates for tenant payments."""
+
+    currency = serializers.CharField()
+    collectedMinor = serializers.IntegerField()
+    succeededCount = serializers.IntegerField()
+    pendingMinor = serializers.IntegerField()
+    pendingCount = serializers.IntegerField()
+    refundedMinor = serializers.IntegerField()
+    refundedCount = serializers.IntegerField()
+    failedCount = serializers.IntegerField()
+    totalCount = serializers.IntegerField()
+    successRate = serializers.FloatField()
+
+
+class AdminPaymentsListResponseSerializer(serializers.Serializer[Any]):
+    """ADM-PAY-001: Combined tenant payment list and KPI summary."""
+
+    items = AdminPaymentTransactionSerializer(many=True)
+    summary = AdminPaymentsSummarySerializer()
+
+
+class AdminPaymentRefundRequestSerializer(serializers.Serializer[Any]):
+    """ADM-PAY-002: Refund request payload."""
+
+    reason = serializers.CharField(max_length=500, required=True, allow_blank=False)
+
+
+class AdminPaymentRefundResponseSerializer(serializers.Serializer[Any]):
+    """ADM-PAY-002: Updated transaction and refreshed tenant summary."""
+
+    payment = AdminPaymentTransactionSerializer()
+    summary = AdminPaymentsSummarySerializer()
+
+
+class AdminGuestListItemSerializer(serializers.Serializer[Any]):
+    """ADM-GST-001: Tenant-scoped guest CRM profile aggregated from members & bookings."""
+
+    id = serializers.CharField()
+    name = serializers.CharField()
+    email = serializers.EmailField()
+    phone = serializers.CharField(allow_blank=True)
+    staysCount = serializers.IntegerField()
+    stays = serializers.CharField()
+    lifetimeValue = serializers.FloatField()
+    currency = serializers.CharField()
+    segment = serializers.CharField()
+    nextVisit = serializers.CharField()
+    nextVisitDetails = serializers.CharField(allow_blank=True)
+    preferences = serializers.CharField(allow_blank=True)
+    notes = serializers.CharField(allow_blank=True)
+    createdAt = serializers.DateTimeField(allow_null=True)
