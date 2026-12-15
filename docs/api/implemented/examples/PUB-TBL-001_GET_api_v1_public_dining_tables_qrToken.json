@@ -1,0 +1,74 @@
+{
+  "endpointId": "PUB-TBL-001",
+  "method": "GET",
+  "path": "/api/v1/public/dining/tables/{qrToken}",
+  "name": "Resolve Public Dining Table QR Code",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/dining/tables/qr-table-1-token-demo",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "101",
+        "X-Request-ID": "req_948d61c0d36a45a0",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "id": "80b57ab8-8d55-4698-8913-659f61ab9575",
+        "tableNumber": "T1",
+        "capacity": 4,
+        "station": "main_dining"
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "invalid_qr",
+      "call": {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/public/dining/tables/invalid-qr-token-xyz",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": null
+        },
+        "response": {
+          "statusCode": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Vary": "Accept, origin",
+            "Allow": "GET, HEAD, OPTIONS",
+            "X-Frame-Options": "DENY",
+            "Content-Length": "153",
+            "X-Request-ID": "req_501cd991c9ee4d9e",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "error": {
+              "code": "NOT_FOUND",
+              "message": "Table with QR token 'invalid-qr-token-xyz' not found or inactive.",
+              "fields": [],
+              "traceId": "req_501cd991c9ee4d9e"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,3958 @@
+openapi: 3.1.0
+info:
+  title: getStarehe Hospitality Platform API
+  version: 1.0.0
+  description: Multi-Tenant Hospitality Modular Monolith REST API
+paths:
+  /api/v1/admin/bookings:
+    get:
+      operationId: api_v1_admin_bookings_list
+      description: 'ADM-BKG-001: Staff view listing hotel bookings with status and
+        date filters.'
+      summary: List Hotel Bookings
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminBookingListItem'
+          description: ''
+  /api/v1/admin/bookings/{id}/check-in:
+    post:
+      operationId: api_v1_admin_bookings_check_in_create
+      description: 'ADM-BKG-004: Front desk guest check-in arrival ceremony assigning
+        physical room.'
+      summary: Check In Booking Guest
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminBookingCheckInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminBookingCheckInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminBookingCheckInRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBookingListItem'
+          description: ''
+  /api/v1/admin/bookings/timeline:
+    get:
+      operationId: api_v1_admin_bookings_timeline_list
+      description: 'ADM-BKG-002: Timeline matrix of rooms and bookings for date span.'
+      summary: Get Room Bookings Timeline
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminTimelineRow'
+          description: ''
+  /api/v1/admin/files/signed-upload:
+    post:
+      operationId: api_v1_admin_files_signed_upload_create
+      description: 'ADM-UPL-001: Request pre-signed direct S3 upload URL for staff
+        assets.'
+      summary: Request Presigned Upload URL
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedUploadResponse'
+          description: ''
+  /api/v1/admin/kitchen/orders:
+    get:
+      operationId: api_v1_admin_kitchen_orders_list
+      description: 'ADM-KIT-001: Staff Kitchen Kanban board listing active culinary
+        orders.'
+      summary: List Kitchen Kanban Orders
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminKitchenOrder'
+          description: ''
+  /api/v1/admin/kitchen/orders/{id}/status:
+    patch:
+      operationId: api_v1_admin_kitchen_orders_status_partial_update
+      description: 'ADM-KIT-002: Transition kitchen order status with fulfillment
+        matrix validation.'
+      summary: Update Kitchen Order Status
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminKitchenOrderStatusUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminKitchenOrderStatusUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminKitchenOrderStatusUpdateRequest'
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminKitchenOrder'
+          description: ''
+  /api/v1/admin/menu/items:
+    get:
+      operationId: api_v1_admin_menu_items_list
+      description: 'ADM-MNU-001 & ADM-MNU-002: List and create menu dishes in dining
+        catalog.'
+      summary: List Admin Menu Items
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminMenuItem'
+          description: ''
+    post:
+      operationId: api_v1_admin_menu_items_create
+      description: 'ADM-MNU-001 & ADM-MNU-002: List and create menu dishes in dining
+        catalog.'
+      summary: Create Menu Item
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminMenuItemCreateUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminMenuItemCreateUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminMenuItemCreateUpdateRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMenuItem'
+          description: ''
+  /api/v1/admin/menu/items/{id}:
+    put:
+      operationId: api_v1_admin_menu_items_update
+      description: 'ADM-MNU-003: Update dish details, price, recipe, allergens, or
+        station.'
+      summary: Update Menu Item
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminMenuItemCreateUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminMenuItemCreateUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminMenuItemCreateUpdateRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMenuItem'
+          description: ''
+  /api/v1/admin/reservations:
+    get:
+      operationId: api_v1_admin_reservations_list
+      description: 'ADM-TAB-003 & ADM-TAB-004: Scheduled dining table reservations.'
+      summary: List Table Reservations
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminTableReservationListItem'
+          description: ''
+    post:
+      operationId: api_v1_admin_reservations_create
+      description: 'ADM-TAB-003 & ADM-TAB-004: Scheduled dining table reservations.'
+      summary: Create Table Reservation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminTableReservationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminTableReservationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminTableReservationCreateRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTableReservationListItem'
+          description: ''
+  /api/v1/admin/rooms:
+    get:
+      operationId: api_v1_admin_rooms_list
+      description: 'ADM-ROM-001 & ADM-ROM-002: List and create physical room units
+        in property inventory.'
+      summary: List Admin Room Inventory
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminRoomListItem'
+          description: ''
+    post:
+      operationId: api_v1_admin_rooms_create
+      description: 'ADM-ROM-001 & ADM-ROM-002: List and create physical room units
+        in property inventory.'
+      summary: Create Admin Room Unit
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRoomCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminRoomCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminRoomCreateRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRoomListItem'
+          description: ''
+  /api/v1/admin/rooms/{roomNumber}/status:
+    patch:
+      operationId: api_v1_admin_rooms_status_partial_update
+      description: 'ADM-ROM-003: Update room housekeeping status with optimistic concurrency
+        (If-Match).'
+      summary: Update Room Housekeeping Status
+      parameters:
+      - in: path
+        name: roomNumber
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminRoomStatusUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminRoomStatusUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminRoomStatusUpdateRequest'
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRoomListItem'
+          description: ''
+  /api/v1/admin/rooms/types:
+    get:
+      operationId: api_v1_admin_rooms_types_list
+      description: 'ADM-CAT-001: Staff view listing all room types across draft and
+        published states.'
+      summary: List Admin Room Types
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminRoomType'
+          description: ''
+  /api/v1/admin/services:
+    get:
+      operationId: api_v1_admin_services_list
+      description: 'ADM-SRV-001 & ADM-SRV-002: Service / experience offerings catalog
+        for admin staff.'
+      summary: List Services Catalog
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminServiceListItem'
+          description: ''
+    post:
+      operationId: api_v1_admin_services_create
+      description: 'ADM-SRV-001 & ADM-SRV-002: Service / experience offerings catalog
+        for admin staff.'
+      summary: Create Service Offering
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminServiceCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminServiceCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminServiceCreateRequest'
+        required: true
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceListItem'
+          description: ''
+  /api/v1/admin/services/{id}/publish:
+    post:
+      operationId: api_v1_admin_services_publish_create
+      description: 'ADM-SRV-003: Toggle or update service published status.'
+      summary: Publish or Unpublish Service
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminServicePublishRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminServicePublishRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminServicePublishRequest'
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceListItem'
+          description: ''
+  /api/v1/admin/tables:
+    get:
+      operationId: api_v1_admin_tables_list
+      description: 'ADM-TAB-001: Staff view listing physical restaurant tables, capacity
+        and statuses.'
+      summary: List Restaurant Tables
+      tags:
+      - api
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminTableListItem'
+          description: ''
+  /api/v1/admin/tables/{id}/status:
+    patch:
+      operationId: api_v1_admin_tables_status_partial_update
+      description: 'ADM-TAB-002: Update table occupancy state (Available, Occupied,
+        Reserved).'
+      summary: Update Table Status
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTableStatusUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTableStatusUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminTableStatusUpdateRequest'
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTableListItem'
+          description: ''
+  /api/v1/member/consent:
+    get:
+      operationId: api_v1_member_consent_retrieve
+      description: 'MBR-CNS-001: Member privacy consent and GDPR/DPA flags.'
+      summary: Get Member Consent Status
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberConsent'
+          description: ''
+    patch:
+      operationId: api_v1_member_consent_partial_update
+      description: 'MBR-CNS-001: Member privacy consent and GDPR/DPA flags.'
+      summary: Update Member Consent Status
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberConsentUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberConsentUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberConsentUpdateRequest'
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberConsent'
+          description: ''
+  /api/v1/member/favorites:
+    get:
+      operationId: api_v1_member_favorites_list
+      description: |-
+        MEM-FAV-001: List member saved favorites.
+        MEM-FAV-002: Add item to member saved favorites.
+      summary: List Member Favorites
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Filter by category (e.g. stays, experiences, comparisons)
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberFavorite'
+          description: ''
+    post:
+      operationId: api_v1_member_favorites_create
+      description: |-
+        MEM-FAV-001: List member saved favorites.
+        MEM-FAV-002: Add item to member saved favorites.
+      summary: Add Member Favorite
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberFavoriteCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberFavoriteCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberFavoriteCreateRequest'
+        required: true
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberFavorite'
+          description: ''
+  /api/v1/member/favorites/{favorite_id}:
+    delete:
+      operationId: api_v1_member_favorites_destroy
+      description: 'MEM-FAV-003: Remove item from member saved favorites.'
+      summary: Remove Member Favorite
+      parameters:
+      - in: path
+        name: favorite_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/member/notifications:
+    get:
+      operationId: api_v1_member_notifications_list
+      description: 'MBR-NTF-001: List personal in-app and push notifications.'
+      summary: List Member Notifications
+      parameters:
+      - in: query
+        name: unread_only
+        schema:
+          type: boolean
+        description: Filter to unread notifications only
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberNotification'
+          description: ''
+  /api/v1/member/notifications/{notification_id}/read:
+    patch:
+      operationId: api_v1_member_notifications_read_partial_update
+      description: 'MBR-NTF-002: Mark specific notification as read.'
+      summary: Mark Notification as Read
+      parameters:
+      - in: path
+        name: notification_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberNotification'
+          description: ''
+  /api/v1/member/profile:
+    get:
+      operationId: api_v1_member_profile_retrieve
+      description: |-
+        MBR-PRF-001 / MBR-PRF-002: Member personal profile and preferences.
+        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch).
+      summary: Get Member Profile
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberProfile'
+          description: ''
+    patch:
+      operationId: api_v1_member_profile_partial_update
+      description: |-
+        MBR-PRF-001 / MBR-PRF-002: Member personal profile and preferences.
+        Supports optimistic concurrency via HTTP 'If-Match' header (412 on mismatch).
+      summary: Update Member Profile
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberProfileUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberProfileUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberProfileUpdateRequest'
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberProfile'
+          description: ''
+  /api/v1/member/referral:
+    get:
+      operationId: api_v1_member_referral_retrieve
+      description: 'MBR-REF-001: Retrieve member referral link, code, and reward tier
+        balance.'
+      summary: Get Member Referral Info
+      tags:
+      - api
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberReferral'
+          description: ''
+  /api/v1/platform/plans:
+    get:
+      operationId: api_v1_platform_plans_list
+      description: 'PLT-PLN-001: List platform subscription pricing plans catalog.'
+      summary: List Platform Plans
+      tags:
+      - api
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformPlan'
+          description: ''
+  /api/v1/platform/tenants:
+    get:
+      operationId: api_v1_platform_tenants_list
+      description: 'PLT-TEN-001: List managed tenants with filtering and cursor pagination.'
+      summary: List Platform Tenants
+      tags:
+      - api
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformTenantItem'
+          description: ''
+  /api/v1/platform/tenants/{tenant_id}:
+    get:
+      operationId: api_v1_platform_tenants_retrieve
+      description: 'PLT-TEN-002: Fetch single tenant contract, domains, and status.'
+      summary: Get Platform Tenant Details
+      parameters:
+      - in: path
+        name: tenant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformTenantDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/platform/tenants/{tenant_id}/status:
+    patch:
+      operationId: api_v1_platform_tenants_status_partial_update
+      description: 'PLT-TEN-003: Update tenant lifecycle status (active, suspended)
+        with audit reason.'
+      summary: Update Tenant Status
+      parameters:
+      - in: path
+        name: tenant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatformTenantStatusUpdateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatformTenantStatusUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPlatformTenantStatusUpdateRequestRequest'
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformTenantStatusUpdateResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/bookings:
+    post:
+      operationId: api_v1_public_bookings_create
+      description: 'PUB-BKG-002: Creates lodging stay reservation hold/booking.'
+      summary: Create Stay Reservation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBookingCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicBookingCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicBookingCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBookingDetail'
+          description: ''
+  /api/v1/public/bookings/{reference}:
+    get:
+      operationId: api_v1_public_bookings_retrieve
+      description: 'PUB-BKG-003: Retrieves confirmed booking summary by reference
+        & access token.'
+      summary: Get Booking Details
+      parameters:
+      - in: path
+        name: reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBookingDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/bookings/quote:
+    post:
+      operationId: api_v1_public_bookings_quote_create
+      description: 'PUB-BKG-001: Computes authoritative stay quotation with statutory
+        18% tax breakdown.'
+      summary: Calculate Stay Quotation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBookingQuoteInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicBookingQuoteInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicBookingQuoteInputRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicBookingQuoteOutput'
+          description: ''
+  /api/v1/public/dining/menu:
+    get:
+      operationId: api_v1_public_dining_menu_list
+      description: 'PUB-DIN-001: Fetch culinary menu items grouped by category with
+        dietary tags.'
+      summary: Get Public Dining Menu
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicMenuCategory'
+          description: ''
+  /api/v1/public/dining/orders:
+    post:
+      operationId: api_v1_public_dining_orders_create
+      description: 'PUB-DIN-002: Places a guest dining order (table dine-in, takeaway,
+        room service).'
+      summary: Place Dining Order
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicOrderCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicOrderCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicOrderCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicOrderDetail'
+          description: ''
+  /api/v1/public/dining/orders/{trackingToken}:
+    get:
+      operationId: api_v1_public_dining_orders_retrieve
+      description: 'PUB-DIN-003: Public order tracking by unguessable tracking token.'
+      summary: Track Dining Order
+      parameters:
+      - in: path
+        name: trackingToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicOrderDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/dining/reservations:
+    post:
+      operationId: api_v1_public_dining_reservations_create
+      description: 'PUB-DIN-004: Book dining table reservation for party size, date
+        and slot.'
+      summary: Book Table Reservation
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicTableReservationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicTableReservationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicTableReservationCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTableReservationDetail'
+          description: ''
+  /api/v1/public/dining/tables/{qrToken}:
+    get:
+      operationId: api_v1_public_dining_tables_retrieve
+      description: 'PUB-DIN-005: Resolves table number and capacity from scanned QR
+        code token.'
+      summary: Resolve Table by QR Token
+      parameters:
+      - in: path
+        name: qrToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTableResolve'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/experiences:
+    get:
+      operationId: api_v1_public_experiences_list
+      description: 'PUB-EXP-001: List curated experiences and retreat activities by
+        category.'
+      summary: List Curated Experiences
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicExperience'
+          description: ''
+  /api/v1/public/experiences/{slug}:
+    get:
+      operationId: api_v1_public_experiences_retrieve
+      description: 'PUB-EXP-002: Fetch full experience itinerary, inclusions, and
+        duration.'
+      summary: Get Experience Details
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicExperience'
+          description: ''
+  /api/v1/public/files/signed-upload:
+    post:
+      operationId: api_v1_public_files_signed_upload_create
+      description: 'PUB-UPL-001: Request pre-signed direct S3 upload URL for guest
+        attachments.'
+      summary: Request Presigned Upload URL
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignedUploadRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedUploadResponse'
+          description: ''
+  /api/v1/public/payments/{paymentId}/status:
+    get:
+      operationId: api_v1_public_payments_status_retrieve
+      description: 'PUB-PAY-002: Poll asynchronous status of payment transaction.'
+      summary: Poll Payment Status
+      parameters:
+      - in: path
+        name: paymentId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPaymentStatusResponse'
+          description: ''
+  /api/v1/public/payments/initiate:
+    post:
+      operationId: api_v1_public_payments_initiate_create
+      description: 'PUB-PAY-001: Initiate M-Pesa STK push or Card PSP payment intent.'
+      summary: Initiate Payment Intent
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicPaymentInitiateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicPaymentInitiateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicPaymentInitiateRequestRequest'
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPaymentInitiateResponse'
+          description: ''
+  /api/v1/public/rooms:
+    get:
+      operationId: api_v1_public_rooms_list
+      description: 'PUB-CAT-001: List published room types with basic specs and starting
+        rates.'
+      summary: List Published Rooms
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicRoomListItem'
+          description: ''
+  /api/v1/public/rooms/{slug}:
+    get:
+      operationId: api_v1_public_rooms_retrieve
+      description: 'PUB-CAT-003: Fetch full room details, amenities, gallery, and
+        policies.'
+      summary: Get Public Room Details
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicRoomDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/tenant/config:
+    get:
+      operationId: api_v1_public_tenant_config_retrieve
+      description: 'PUB-TEN-001: Fetches active tenant branding, URLs, business type
+        & capabilities.'
+      summary: Get Public Tenant Configuration
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTenantConfig'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/public/tenant/theme:
+    get:
+      operationId: api_v1_public_tenant_theme_retrieve
+      description: 'PUB-TEN-002: Fetches tenant runtime CSS variables & typography
+        tokens.'
+      summary: Get Public Tenant Theme Tokens
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTenantTheme'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/admin/login:
+    post:
+      operationId: auth_admin_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/admin/logout:
+    post:
+      operationId: auth_admin_logout_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /auth/admin/refresh:
+    post:
+      operationId: auth_admin_refresh_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/admin/session:
+    get:
+      operationId: auth_admin_session_retrieve
+      tags:
+      - auth
+      security:
+      - AdminSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/member/login:
+    post:
+      operationId: auth_member_login_create
+      summary: Member Login
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/member/logout:
+    post:
+      operationId: auth_member_logout_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /auth/member/refresh:
+    post:
+      operationId: auth_member_refresh_create
+      description: 'Session Extension: extends sliding idle timeout.'
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/member/register:
+    post:
+      operationId: auth_member_register_create
+      summary: Member Registration
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRegisterRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberRegisterRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberRegisterRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /auth/member/session:
+    get:
+      operationId: auth_member_session_retrieve
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/platform/login:
+    post:
+      operationId: auth_platform_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /auth/platform/logout:
+    post:
+      operationId: auth_platform_logout_create
+      tags:
+      - auth
+      security:
+      - MemberSessionCookie: []
+      - AdminSessionCookie: []
+      - PlatformSessionCookie: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /auth/platform/session:
+    get:
+      operationId: auth_platform_session_retrieve
+      tags:
+      - auth
+      security:
+      - PlatformSessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+          description: ''
+  /healthz:
+    get:
+      operationId: healthz_retrieve
+      description: Tenant-independent liveness health check returning 200 OK.
+      summary: Liveness Probe
+      tags:
+      - healthz
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /readyz:
+    get:
+      operationId: readyz_retrieve
+      description: Tenant-independent readiness probe verifying database and cache
+        availability.
+      summary: Readiness Probe
+      tags:
+      - readyz
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /webhooks/payments/mpesa:
+    post:
+      operationId: webhooks_payments_mpesa_create
+      description: 'WH-PAY-001: Safaricom Daraja STK push asynchronous callback handler.'
+      summary: M-Pesa STK Callback
+      tags:
+      - webhooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /webhooks/payments/stripe:
+    post:
+      operationId: webhooks_payments_stripe_create
+      description: 'WH-PAY-002: Stripe webhook event handler.'
+      summary: Stripe Event Webhook
+      tags:
+      - webhooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+components:
+  schemas:
+    AdminBookingCheckInRequest:
+      type: object
+      description: 'ADM-BKG-004: Check-in arrival ceremony payload assigning physical
+        room.'
+      properties:
+        roomId:
+          type: string
+          format: uuid
+      required:
+      - roomId
+    AdminBookingListItem:
+      type: object
+      description: 'ADM-BKG-001: Staff view of hotel stay reservations.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        roomTitle:
+          type: string
+        roomNumber:
+          type: string
+          readOnly: true
+        guestName:
+          type: string
+          readOnly: true
+        guestEmail:
+          type: string
+        guestPhone:
+          type: string
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        nights:
+          type: integer
+        adults:
+          type: integer
+        children:
+          type: integer
+        totalMinor:
+          type: integer
+        currency:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - adults
+      - checkIn
+      - checkOut
+      - children
+      - createdAt
+      - currency
+      - guestEmail
+      - guestName
+      - guestPhone
+      - id
+      - nights
+      - reference
+      - roomNumber
+      - roomTitle
+      - status
+      - totalMinor
+      - version
+    AdminKitchenOrder:
+      type: object
+      description: 'ADM-KIT-001: Kitchen order ticket for Kanban board.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequentialId:
+          type: string
+        fulfillment:
+          type: string
+        status:
+          type: string
+        tableNumber:
+          type: string
+          readOnly: true
+        roomNumber:
+          type: string
+        customerName:
+          type: string
+        specialInstructions:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminKitchenOrderItem'
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - customerName
+      - fulfillment
+      - id
+      - items
+      - roomNumber
+      - sequentialId
+      - specialInstructions
+      - status
+      - tableNumber
+      - updatedAt
+      - version
+    AdminKitchenOrderItem:
+      type: object
+      description: Line item displayed on kitchen display system / Kanban ticket.
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemName:
+          type: string
+        quantity:
+          type: integer
+        station:
+          type: string
+        specialNotes:
+          type: string
+        modifiers:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - itemName
+      - quantity
+      - specialNotes
+      - station
+    AdminMenuItem:
+      type: object
+      description: 'ADM-MNU-001: Staff view of menu item with cost and station.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        categoryName:
+          type: string
+          readOnly: true
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        priceMinor:
+          type: integer
+        currency:
+          type: string
+        station:
+          type: string
+        dietaryTags:
+          type: array
+          items:
+            type: string
+        allergens:
+          type: array
+          items:
+            type: string
+        imageUrl:
+          type: string
+        isAvailable:
+          type: boolean
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - allergens
+      - categoryId
+      - categoryName
+      - currency
+      - description
+      - dietaryTags
+      - id
+      - imageUrl
+      - isAvailable
+      - name
+      - priceMinor
+      - slug
+      - station
+      - updatedAt
+      - version
+    AdminMenuItemCreateUpdateRequest:
+      type: object
+      description: 'ADM-MNU-002 & ADM-MNU-003: Create or update menu item details.'
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          default: ''
+        priceMinor:
+          type: integer
+        currency:
+          type: string
+          minLength: 1
+          default: KES
+          maxLength: 3
+        station:
+          allOf:
+          - $ref: '#/components/schemas/StationEnum'
+          default: kitchen
+        dietaryTags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        allergens:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        imageUrl:
+          type: string
+          default: ''
+        isAvailable:
+          type: boolean
+          default: true
+      required:
+      - categoryId
+      - name
+      - priceMinor
+      - slug
+    AdminRoomCreateRequest:
+      type: object
+      description: 'ADM-ROM-002: Add new room unit to property inventory.'
+      properties:
+        roomTypeId:
+          type: string
+          format: uuid
+        roomNumber:
+          type: string
+          minLength: 1
+          maxLength: 50
+        floor:
+          type: string
+          default: ''
+          maxLength: 50
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RoomStatusEnum'
+          default: available
+        notes:
+          type: string
+          default: ''
+      required:
+      - roomNumber
+      - roomTypeId
+    AdminRoomListItem:
+      type: object
+      description: 'ADM-ROM-001: Staff room unit list item.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        roomNumber:
+          type: string
+        floor:
+          type: string
+        status:
+          type: string
+        notes:
+          type: string
+        roomType:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - floor
+      - id
+      - notes
+      - roomNumber
+      - roomType
+      - status
+      - updatedAt
+      - version
+    AdminRoomType:
+      type: object
+      description: 'ADM-CAT-001: Staff room type specification.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        baseOccupancy:
+          type: integer
+        maxOccupancy:
+          type: integer
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - baseOccupancy
+      - basePriceMinor
+      - createdAt
+      - currency
+      - description
+      - id
+      - isPublished
+      - maxOccupancy
+      - name
+      - priceDisplay
+      - slug
+      - updatedAt
+      - version
+    AdminServiceCreateRequest:
+      type: object
+      description: 'ADM-SRV-002: Create service / spa / transfer offering.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        category:
+          type: string
+          minLength: 1
+          default: Experiences
+          maxLength: 100
+        tag:
+          type: string
+          default: ''
+          maxLength: 50
+        headline:
+          type: string
+          default: ''
+          maxLength: 255
+        description:
+          type: string
+          default: ''
+        fullDescription:
+          type: string
+          default: ''
+        duration:
+          type: string
+          default: ''
+          maxLength: 100
+        priceKes:
+          type: integer
+          default: 0
+        basePriceMinor:
+          type: integer
+          default: 0
+        currency:
+          type: string
+          minLength: 1
+          default: KES
+          maxLength: 3
+        priceDisplay:
+          type: string
+          default: ''
+          maxLength: 100
+        imageUrl:
+          type: string
+          default: ''
+          maxLength: 500
+        imageAlt:
+          type: string
+          default: ''
+          maxLength: 255
+        inclusions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        schedule:
+          type: string
+          default: ''
+          maxLength: 255
+        location:
+          type: string
+          default: ''
+          maxLength: 255
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AdminServiceCreateStatusEnum'
+          default: draft
+        isPublished:
+          type: boolean
+          default: false
+        sortOrder:
+          type: integer
+          default: 0
+      required:
+      - name
+      - slug
+    AdminServiceCreateStatusEnum:
+      enum:
+      - draft
+      - published
+      - archived
+      type: string
+      description: |-
+        * `draft` - draft
+        * `published` - published
+        * `archived` - archived
+    AdminServiceListItem:
+      type: object
+      description: 'ADM-SRV-001: Staff view of catalog service/experience item.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        tag:
+          type: string
+        headline:
+          type: string
+        description:
+          type: string
+        fullDescription:
+          type: string
+        duration:
+          type: string
+        priceKes:
+          type: integer
+          readOnly: true
+        price:
+          type: integer
+          readOnly: true
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        imageUrl:
+          type: string
+        imageAlt:
+          type: string
+        inclusions:
+          type: array
+          items:
+            type: string
+        schedule:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+        isPublished:
+          type: boolean
+        visibility:
+          type: string
+          readOnly: true
+        sortOrder:
+          type: integer
+        version:
+          type: integer
+      required:
+      - basePriceMinor
+      - category
+      - currency
+      - description
+      - duration
+      - fullDescription
+      - headline
+      - id
+      - imageAlt
+      - imageUrl
+      - inclusions
+      - isPublished
+      - location
+      - name
+      - price
+      - priceDisplay
+      - priceKes
+      - schedule
+      - slug
+      - sortOrder
+      - status
+      - tag
+      - version
+      - visibility
+    AdminServicePublishRequest:
+      type: object
+      description: 'ADM-SRV-003: Toggle or update service published status.'
+      properties:
+        publish:
+          type: boolean
+          default: true
+    AdminTableListItem:
+      type: object
+      description: 'ADM-TAB-001: Staff view of restaurant table inventory.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        tableNumber:
+          type: string
+        capacity:
+          type: integer
+        station:
+          type: string
+        status:
+          type: string
+        qrToken:
+          type: string
+        isActive:
+          type: boolean
+        version:
+          type: integer
+      required:
+      - capacity
+      - id
+      - isActive
+      - qrToken
+      - station
+      - status
+      - tableNumber
+      - version
+    AdminTableReservationCreateRequest:
+      type: object
+      description: 'ADM-TAB-004: Create scheduled table reservation by staff.'
+      properties:
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        customerEmail:
+          type: string
+          format: email
+          minLength: 1
+        customerPhone:
+          type: string
+          default: ''
+          maxLength: 50
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+          minLength: 1
+          maxLength: 50
+        partySize:
+          type: integer
+          minimum: 1
+          default: 2
+        seatingArea:
+          type: string
+          minLength: 1
+          default: main_dining
+          maxLength: 50
+        specialRequests:
+          type: string
+          default: ''
+        tableId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - customerEmail
+      - customerName
+      - reservationDate
+      - slot
+    AdminTableReservationListItem:
+      type: object
+      description: 'ADM-TAB-003: Staff view of scheduled dining table reservations.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        tableNumber:
+          type: string
+          readOnly: true
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+        partySize:
+          type: integer
+        seatingArea:
+          type: string
+        specialRequests:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - createdAt
+      - customerEmail
+      - customerName
+      - customerPhone
+      - id
+      - partySize
+      - reference
+      - reservationDate
+      - seatingArea
+      - slot
+      - specialRequests
+      - status
+      - tableNumber
+      - version
+    AdminTableStatusUpdateStatusEnum:
+      enum:
+      - available
+      - occupied
+      - reserved
+      type: string
+      description: |-
+        * `available` - available
+        * `occupied` - occupied
+        * `reserved` - reserved
+    AdminTimelineBar:
+      type: object
+      description: Timeline bar representing a confirmed or in-house stay.
+      properties:
+        bookingId:
+          type: string
+        guestName:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        color:
+          $ref: '#/components/schemas/ColorEnum'
+        status:
+          $ref: '#/components/schemas/AdminTimelineBarStatusEnum'
+      required:
+      - bookingId
+      - color
+      - endDate
+      - guestName
+      - startDate
+      - status
+    AdminTimelineBarStatusEnum:
+      enum:
+      - confirmed
+      - in_house
+      type: string
+      description: |-
+        * `confirmed` - confirmed
+        * `in_house` - in_house
+    AdminTimelineRow:
+      type: object
+      description: 'ADM-BKG-002: Timeline matrix row for a physical room.'
+      properties:
+        roomLabel:
+          type: string
+        roomNumber:
+          type: string
+        bars:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminTimelineBar'
+      required:
+      - bars
+      - roomLabel
+      - roomNumber
+    AuthSessionResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AuthUserResponse'
+        idle_expires_at:
+          type: string
+          format: date-time
+        absolute_expires_at:
+          type: string
+          format: date-time
+      required:
+      - absolute_expires_at
+      - idle_expires_at
+      - user
+    AuthUserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone:
+          type:
+          - string
+          - 'null'
+        audience:
+          type: string
+        tenant_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - audience
+      - email
+      - first_name
+      - id
+      - last_name
+      - phone
+      - tenant_id
+    ColorEnum:
+      enum:
+      - gold
+      - dark
+      type: string
+      description: |-
+        * `gold` - gold
+        * `dark` - dark
+    FulfillmentEnum:
+      enum:
+      - dine_in
+      - takeaway
+      - delivery
+      - room_service
+      type: string
+      description: |-
+        * `dine_in` - dine_in
+        * `takeaway` - takeaway
+        * `delivery` - delivery
+        * `room_service` - room_service
+    KitchenOrderStatusEnum:
+      enum:
+      - received
+      - preparing
+      - ready
+      - ready_for_pickup
+      - on_the_way
+      - dispatched
+      - served
+      - collected
+      - delivered
+      - completed
+      - cancelled
+      type: string
+      description: |-
+        * `received` - received
+        * `preparing` - preparing
+        * `ready` - ready
+        * `ready_for_pickup` - ready_for_pickup
+        * `on_the_way` - on_the_way
+        * `dispatched` - dispatched
+        * `served` - served
+        * `collected` - collected
+        * `delivered` - delivered
+        * `completed` - completed
+        * `cancelled` - cancelled
+    LoginRequestRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - identifier
+      - password
+    MemberConsent:
+      type: object
+      description: 'MBR-CNS-001: Member privacy & GDPR/DPA consent status.'
+      properties:
+        marketingEmail:
+          type: boolean
+        marketingSms:
+          type: boolean
+        thirdPartyAnalytics:
+          type: boolean
+        essentialCookies:
+          type: boolean
+          readOnly: true
+        consentHistory:
+          type: array
+          items: {}
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - consentHistory
+      - essentialCookies
+      - marketingEmail
+      - marketingSms
+      - thirdPartyAnalytics
+      - updatedAt
+      - version
+    MemberFavorite:
+      type: object
+      description: 'MEM-FAV-001 / MEM-FAV-002: Member saved favorite item representation.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          type: string
+          default: stays
+          maxLength: 50
+        itemId:
+          type: string
+          default: ''
+        title:
+          type: string
+          maxLength: 255
+        subtitle:
+          type: string
+          default: ''
+          maxLength: 255
+        imageUrl:
+          type: string
+          default: ''
+        rate:
+          type: string
+          default: ''
+          maxLength: 100
+        link:
+          type: string
+          default: ''
+          maxLength: 500
+        metadata:
+          type: object
+          additionalProperties: {}
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - createdAt
+      - id
+      - title
+    MemberFavoriteCreateRequest:
+      type: object
+      description: 'MEM-FAV-002: Member favorite create payload.'
+      properties:
+        category:
+          type: string
+          minLength: 1
+          default: stays
+          maxLength: 50
+        itemId:
+          type: string
+          default: ''
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        subtitle:
+          type: string
+          default: ''
+          maxLength: 255
+        imageUrl:
+          type: string
+          default: ''
+        rate:
+          type: string
+          default: ''
+          maxLength: 100
+        link:
+          type: string
+          default: ''
+          maxLength: 500
+        metadata:
+          type: object
+          additionalProperties: {}
+      required:
+      - title
+    MemberNotification:
+      type: object
+      description: 'MBR-NTF-001 / MBR-NTF-002: Member in-app notification representation.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        notificationType:
+          type: string
+        isRead:
+          type: boolean
+        readAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        actionUrl:
+          type: string
+          default: ''
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - createdAt
+      - id
+      - isRead
+      - message
+      - notificationType
+      - readAt
+      - title
+    MemberPreferences:
+      type: object
+      description: Strictly validated schema for member stay preferences with 1024-byte
+        size cap.
+      properties:
+        pillow:
+          $ref: '#/components/schemas/PillowEnum'
+        dietary:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+          maxItems: 10
+        roomLocation:
+          $ref: '#/components/schemas/RoomLocationEnum'
+        newspaper:
+          type: string
+          maxLength: 100
+        specialRequests:
+          type: string
+          maxLength: 500
+    MemberPreferencesRequest:
+      type: object
+      description: Strictly validated schema for member stay preferences with 1024-byte
+        size cap.
+      properties:
+        pillow:
+          $ref: '#/components/schemas/PillowEnum'
+        dietary:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          maxItems: 10
+        roomLocation:
+          $ref: '#/components/schemas/RoomLocationEnum'
+        newspaper:
+          type: string
+          maxLength: 100
+        specialRequests:
+          type: string
+          maxLength: 500
+    MemberProfile:
+      type: object
+      description: 'MBR-PRF-001: Member profile representation.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type:
+          - string
+          - 'null'
+        preferences:
+          $ref: '#/components/schemas/MemberPreferences'
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - email
+      - firstName
+      - id
+      - lastName
+      - phone
+      - version
+    MemberReferral:
+      type: object
+      description: 'MBR-REF-001: Member referral program details.'
+      properties:
+        referralCode:
+          type: string
+          readOnly: true
+        referralUrl:
+          type: string
+          readOnly: true
+        totalReferred:
+          type: integer
+          readOnly: true
+        successfulBookings:
+          type: integer
+          readOnly: true
+        rewardBalanceMinor:
+          type: integer
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+      required:
+      - currency
+      - referralCode
+      - referralUrl
+      - rewardBalanceMinor
+      - successfulBookings
+      - totalReferred
+    MemberRegisterRequestRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 32
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+        marketing_consent:
+          type: boolean
+          default: false
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+    MethodEnum:
+      enum:
+      - mpesa
+      - card
+      - mpesa_stk
+      type: string
+      description: |-
+        * `mpesa` - mpesa
+        * `card` - card
+        * `mpesa_stk` - mpesa_stk
+    PatchedAdminKitchenOrderStatusUpdateRequest:
+      type: object
+      description: 'ADM-KIT-002: Transition order status across fulfillment pipeline.'
+      properties:
+        status:
+          $ref: '#/components/schemas/KitchenOrderStatusEnum'
+    PatchedAdminRoomStatusUpdateRequest:
+      type: object
+      description: 'ADM-ROM-003: Update room housekeeping / operational status.'
+      properties:
+        status:
+          $ref: '#/components/schemas/RoomStatusEnum'
+        notes:
+          type: string
+    PatchedAdminTableStatusUpdateRequest:
+      type: object
+      description: 'ADM-TAB-002: Update table occupancy status.'
+      properties:
+        status:
+          $ref: '#/components/schemas/AdminTableStatusUpdateStatusEnum'
+    PatchedMemberConsentUpdateRequest:
+      type: object
+      description: 'MBR-CNS-001: Member privacy consent update request.'
+      properties:
+        marketingEmail:
+          type: boolean
+        marketingSms:
+          type: boolean
+        thirdPartyAnalytics:
+          type: boolean
+    PatchedMemberProfileUpdateRequest:
+      type: object
+      description: 'MBR-PRF-002: Member profile update request.'
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+        lastName:
+          type: string
+          minLength: 1
+        phone:
+          type:
+          - string
+          - 'null'
+        preferences:
+          $ref: '#/components/schemas/MemberPreferencesRequest'
+    PatchedPlatformTenantStatusUpdateRequestRequest:
+      type: object
+      description: Request payload for updating tenant status (PLT-TEN-003).
+      properties:
+        status:
+          $ref: '#/components/schemas/PlatformTenantStatusUpdateRequestStatusEnum'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 1000
+    PillowEnum:
+      enum:
+      - soft
+      - medium
+      - firm
+      - feather
+      - hypoallergenic
+      type: string
+      description: |-
+        * `soft` - soft
+        * `medium` - medium
+        * `firm` - firm
+        * `feather` - feather
+        * `hypoallergenic` - hypoallergenic
+    PlatformPlan:
+      type: object
+      description: Platform subscription tier serializer (PLT-PLN-001).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        monthlyPriceMinor:
+          type: integer
+        currency:
+          type: string
+        maxRooms:
+          type:
+          - integer
+          - 'null'
+        features:
+          type: array
+          items:
+            type: string
+      required:
+      - currency
+      - features
+      - id
+      - maxRooms
+      - monthlyPriceMinor
+      - name
+      - slug
+    PlatformTenantDetail:
+      type: object
+      description: Full tenant profile for platform administration (PLT-TEN-002).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        businessType:
+          type: string
+        status:
+          type: string
+        subdomain:
+          type: string
+          readOnly: true
+        domains:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - businessType
+      - createdAt
+      - domains
+      - id
+      - name
+      - slug
+      - status
+      - subdomain
+      - updatedAt
+    PlatformTenantItem:
+      type: object
+      description: Tenant summary item for platform tenant directory (PLT-TEN-001).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        subdomain:
+          type: string
+          readOnly: true
+        country:
+          type: string
+          default: KE
+        propertyType:
+          type: string
+          readOnly: true
+        isDiningOnly:
+          type: boolean
+          readOnly: true
+        roomsCount:
+          type: integer
+          readOnly: true
+        plan:
+          type: string
+          readOnly: true
+        priceDisplay:
+          type: string
+          readOnly: true
+        status:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - features
+      - id
+      - isDiningOnly
+      - name
+      - plan
+      - priceDisplay
+      - propertyType
+      - roomsCount
+      - status
+      - subdomain
+    PlatformTenantStatusUpdateRequestStatusEnum:
+      enum:
+      - active
+      - suspended
+      - onboarding
+      - past_due
+      - cancelled
+      type: string
+      description: |-
+        * `active` - active
+        * `suspended` - suspended
+        * `onboarding` - onboarding
+        * `past_due` - past_due
+        * `cancelled` - cancelled
+    PlatformTenantStatusUpdateResponse:
+      type: object
+      description: Response payload for updated tenant status (PLT-TEN-003).
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        auditEventId:
+          type: string
+      required:
+      - auditEventId
+      - id
+      - name
+      - status
+      - updatedAt
+    PublicBookingCreateRequest:
+      type: object
+      description: 'PUB-BKG-002: Guest stay reservation hold/booking request.'
+      properties:
+        roomSlug:
+          type: string
+          minLength: 1
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        guests:
+          $ref: '#/components/schemas/PublicBookingGuestsInputRequest'
+        guestDetails:
+          $ref: '#/components/schemas/PublicGuestDetailsRequest'
+        addOns:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        payment:
+          type: object
+          additionalProperties: {}
+      required:
+      - checkIn
+      - checkOut
+      - guestDetails
+      - roomSlug
+    PublicBookingDetail:
+      type: object
+      description: 'PUB-BKG-002 & PUB-BKG-003: Confirmed booking summary.'
+      properties:
+        reference:
+          type: string
+        accessToken:
+          type: string
+        status:
+          type: string
+        roomTitle:
+          type: string
+        roomSlug:
+          type: string
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        datesDisplay:
+          type: string
+          readOnly: true
+        nights:
+          type: integer
+        guests:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        pricing:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        calendarInviteUrl:
+          type: string
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - accessToken
+      - calendarInviteUrl
+      - checkIn
+      - checkOut
+      - createdAt
+      - datesDisplay
+      - guests
+      - nights
+      - pricing
+      - reference
+      - roomSlug
+      - roomTitle
+      - status
+      - version
+    PublicBookingGuestsInputRequest:
+      type: object
+      properties:
+        adults:
+          type: integer
+          minimum: 1
+          default: 1
+        children:
+          type: integer
+          minimum: 0
+          default: 0
+    PublicBookingQuoteInputRequest:
+      type: object
+      description: 'PUB-BKG-001: Input for calculating stay quotation.'
+      properties:
+        roomSlug:
+          type: string
+          minLength: 1
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        guests:
+          $ref: '#/components/schemas/PublicBookingGuestsInputRequest'
+        addOns:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - checkIn
+      - checkOut
+      - roomSlug
+    PublicBookingQuoteOutput:
+      type: object
+      description: 'PUB-BKG-001: Authoritative stay quotation response.'
+      properties:
+        roomTitle:
+          type: string
+        roomSlug:
+          type: string
+        checkIn:
+          type: string
+        checkOut:
+          type: string
+        datesDisplay:
+          type: string
+        nights:
+          type: integer
+        guests:
+          type: object
+          additionalProperties: {}
+        pricing:
+          $ref: '#/components/schemas/PublicStayPricing'
+      required:
+      - checkIn
+      - checkOut
+      - datesDisplay
+      - guests
+      - nights
+      - pricing
+      - roomSlug
+      - roomTitle
+    PublicExperience:
+      type: object
+      description: 'PUB-EXP-001 & PUB-EXP-002: Curated experiences and retreat activities.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        tag:
+          type: string
+        headline:
+          type: string
+        description:
+          type: string
+        fullDescription:
+          type: string
+        duration:
+          type: string
+        priceKes:
+          type: integer
+          readOnly: true
+        priceDisplay:
+          type: string
+          readOnly: true
+        imageUrl:
+          type: string
+        imageAlt:
+          type: string
+        inclusions:
+          type: array
+          items:
+            type: string
+        schedule:
+          type: string
+        location:
+          type: string
+      required:
+      - category
+      - description
+      - duration
+      - fullDescription
+      - headline
+      - id
+      - imageAlt
+      - imageUrl
+      - inclusions
+      - location
+      - priceDisplay
+      - priceKes
+      - schedule
+      - slug
+      - tag
+      - title
+    PublicGuestDetailsRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          minLength: 1
+        phone:
+          type: string
+          default: ''
+          maxLength: 50
+        specialRequests:
+          type: string
+          default: ''
+      required:
+      - email
+      - firstName
+      - lastName
+    PublicMenuCategory:
+      type: object
+      description: 'PUB-DIN-001: Menu category grouping dishes for public diner view.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicMenuItem'
+      required:
+      - description
+      - id
+      - items
+      - name
+      - slug
+    PublicMenuItem:
+      type: object
+      description: 'PUB-DIN-001: Individual dish inside public culinary menu category.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        priceMinor:
+          type: integer
+        currency:
+          type: string
+        station:
+          type: string
+        dietaryTags:
+          type: array
+          items:
+            type: string
+        allergens:
+          type: array
+          items:
+            type: string
+        imageUrl:
+          type: string
+          default: ''
+        isAvailable:
+          type: boolean
+      required:
+      - currency
+      - description
+      - id
+      - isAvailable
+      - name
+      - priceMinor
+      - slug
+      - station
+    PublicOrderCreateRequest:
+      type: object
+      description: 'PUB-DIN-002: Guest dining order placement payload.'
+      properties:
+        fulfillment:
+          allOf:
+          - $ref: '#/components/schemas/FulfillmentEnum'
+          default: dine_in
+        tableId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        roomNumber:
+          type: string
+          default: ''
+          maxLength: 50
+        customerName:
+          type: string
+          default: ''
+          maxLength: 255
+        customerPhone:
+          type: string
+          default: ''
+          maxLength: 50
+        specialInstructions:
+          type: string
+          default: ''
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOrderItemInputRequest'
+      required:
+      - items
+    PublicOrderDetail:
+      type: object
+      description: 'PUB-DIN-003: Public dining order status and line items payload.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        sequentialId:
+          type: string
+        trackingToken:
+          type: string
+        fulfillment:
+          type: string
+        status:
+          type: string
+        subtotalMinor:
+          type: integer
+        taxMinor:
+          type: integer
+        totalMinor:
+          type: integer
+        currency:
+          type: string
+        roomNumber:
+          type: string
+        customerName:
+          type: string
+        specialInstructions:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOrderItemDetail'
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - currency
+      - customerName
+      - fulfillment
+      - id
+      - items
+      - roomNumber
+      - sequentialId
+      - specialInstructions
+      - status
+      - subtotalMinor
+      - taxMinor
+      - totalMinor
+      - trackingToken
+      - updatedAt
+      - version
+    PublicOrderItemDetail:
+      type: object
+      description: Line item representation in confirmed dining order.
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemName:
+          type: string
+        quantity:
+          type: integer
+        unitPriceMinor:
+          type: integer
+        totalPriceMinor:
+          type: integer
+        station:
+          type: string
+        specialNotes:
+          type: string
+        modifiers:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - itemName
+      - quantity
+      - specialNotes
+      - station
+      - totalPriceMinor
+      - unitPriceMinor
+    PublicOrderItemInputRequest:
+      type: object
+      description: Line item input payload when placing a guest dining order.
+      properties:
+        menuItemId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          default: 1
+        specialNotes:
+          type: string
+          default: ''
+          maxLength: 255
+        modifiers:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - menuItemId
+    PublicPaymentInitiateRequestRequest:
+      type: object
+      description: 'PUB-PAY-001: Initiate payment checkout intent.'
+      properties:
+        bookingId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        orderId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          default: mpesa
+        phoneNumber:
+          type: string
+          default: ''
+          maxLength: 50
+        returnUrl:
+          type: string
+          default: ''
+          maxLength: 500
+    PublicPaymentInitiateResponse:
+      type: object
+      description: 'PUB-PAY-001: Initiated payment checkout intent response.'
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        amountMinor:
+          type: integer
+        currency:
+          type: string
+        gateway:
+          type: string
+        paymentMethod:
+          type: string
+        gatewayReference:
+          type: string
+        checkoutInstructions:
+          type: string
+          readOnly: true
+      required:
+      - amountMinor
+      - checkoutInstructions
+      - currency
+      - gateway
+      - gatewayReference
+      - paymentId
+      - paymentMethod
+      - reference
+      - status
+    PublicPaymentStatusResponse:
+      type: object
+      description: 'PUB-PAY-002: Poll payment transaction status.'
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        amountMinor:
+          type: integer
+        currency:
+          type: string
+        isCompleted:
+          type: boolean
+          readOnly: true
+        failureReason:
+          type: string
+      required:
+      - amountMinor
+      - currency
+      - failureReason
+      - isCompleted
+      - paymentId
+      - reference
+      - status
+    PublicRoomDetail:
+      type: object
+      description: 'PUB-CAT-003: Full room type detail, amenities, and policies.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        baseOccupancy:
+          type: integer
+        maxOccupancy:
+          type: integer
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+        version:
+          type: integer
+      required:
+      - baseOccupancy
+      - basePriceMinor
+      - currency
+      - description
+      - id
+      - isPublished
+      - maxOccupancy
+      - name
+      - priceDisplay
+      - slug
+      - version
+    PublicRoomListItem:
+      type: object
+      description: 'PUB-CAT-001: Room Type item in public catalog directory.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        baseOccupancy:
+          type: integer
+        maxOccupancy:
+          type: integer
+        basePriceMinor:
+          type: integer
+        currency:
+          type: string
+        priceDisplay:
+          type: string
+          readOnly: true
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+      required:
+      - baseOccupancy
+      - basePriceMinor
+      - currency
+      - description
+      - id
+      - isPublished
+      - maxOccupancy
+      - name
+      - priceDisplay
+      - slug
+    PublicStayPricing:
+      type: object
+      description: Standardized stay pricing breakdown (Known Problem 1).
+      properties:
+        nightlyRateMinor:
+          type: integer
+        nights:
+          type: integer
+        roomTotalMinor:
+          type: integer
+        addOnsTotalMinor:
+          type: integer
+        taxMinor:
+          type: integer
+        totalAmountMinor:
+          type: integer
+        currency:
+          type: string
+        displayTotal:
+          type: string
+      required:
+      - addOnsTotalMinor
+      - currency
+      - displayTotal
+      - nightlyRateMinor
+      - nights
+      - roomTotalMinor
+      - taxMinor
+      - totalAmountMinor
+    PublicTableReservationCreateRequest:
+      type: object
+      description: 'PUB-DIN-004: Guest table reservation booking payload.'
+      properties:
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        customerEmail:
+          type: string
+          format: email
+          minLength: 1
+        customerPhone:
+          type: string
+          default: ''
+          maxLength: 50
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+          minLength: 1
+          maxLength: 50
+        partySize:
+          type: integer
+          minimum: 1
+          default: 2
+        seatingArea:
+          type: string
+          minLength: 1
+          default: main_dining
+          maxLength: 50
+        specialRequests:
+          type: string
+          default: ''
+        tableId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - customerEmail
+      - customerName
+      - reservationDate
+      - slot
+    PublicTableReservationDetail:
+      type: object
+      description: 'PUB-DIN-004: Confirmed dining table reservation details.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        accessToken:
+          type: string
+        status:
+          type: string
+        reservationDate:
+          type: string
+          format: date
+        slot:
+          type: string
+        partySize:
+          type: integer
+        seatingArea:
+          type: string
+        tableNumber:
+          type: string
+          readOnly: true
+        customerName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+      required:
+      - accessToken
+      - createdAt
+      - customerName
+      - id
+      - partySize
+      - reference
+      - reservationDate
+      - seatingArea
+      - slot
+      - status
+      - tableNumber
+      - version
+    PublicTableResolve:
+      type: object
+      description: 'PUB-DIN-005: Scanned QR code physical table resolution.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        tableNumber:
+          type: string
+        capacity:
+          type: integer
+        station:
+          type: string
+      required:
+      - capacity
+      - id
+      - station
+      - tableNumber
+    PublicTenantBranding:
+      type: object
+      properties:
+        logoUrl:
+          type: string
+          default: ''
+        faviconUrl:
+          type: string
+          default: ''
+        heroTitle:
+          type: string
+          default: ''
+        heroSubtitle:
+          type: string
+          default: ''
+        primaryColor:
+          type: string
+          default: '#1b4d3e'
+        accentColor:
+          type: string
+          default: '#c5a059'
+    PublicTenantConfig:
+      type: object
+      description: PUB-TEN-001 public tenant configuration payload.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        businessType:
+          type: string
+        status:
+          type: string
+        subdomain:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+        fulfillment:
+          type: object
+          additionalProperties:
+            type: boolean
+        branding:
+          $ref: '#/components/schemas/PublicTenantBranding'
+        contact:
+          $ref: '#/components/schemas/PublicTenantContact'
+      required:
+      - branding
+      - businessType
+      - capabilities
+      - contact
+      - fulfillment
+      - id
+      - name
+      - slug
+      - status
+      - subdomain
+    PublicTenantContact:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          default: ''
+        address:
+          type: string
+          default: ''
+      required:
+      - email
+    PublicTenantTheme:
+      type: object
+      description: PUB-TEN-002 public runtime CSS variables and typography tokens.
+      properties:
+        primaryColor:
+          type: string
+        accentColor:
+          type: string
+        backgroundColor:
+          type: string
+        surfaceColor:
+          type: string
+        textColor:
+          type: string
+        fontFamily:
+          type: string
+        headingFontFamily:
+          type: string
+        cssVariables:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - accentColor
+      - backgroundColor
+      - cssVariables
+      - fontFamily
+      - headingFontFamily
+      - primaryColor
+      - surfaceColor
+      - textColor
+    RoomLocationEnum:
+      enum:
+      - high_floor
+      - low_floor
+      - away_from_elevator
+      - near_elevator
+      - quiet
+      type: string
+      description: |-
+        * `high_floor` - high_floor
+        * `low_floor` - low_floor
+        * `away_from_elevator` - away_from_elevator
+        * `near_elevator` - near_elevator
+        * `quiet` - quiet
+    RoomStatusEnum:
+      enum:
+      - available
+      - occupied
+      - cleaning
+      - maintenance
+      - out_of_order
+      type: string
+      description: |-
+        * `available` - available
+        * `occupied` - occupied
+        * `cleaning` - cleaning
+        * `maintenance` - maintenance
+        * `out_of_order` - out_of_order
+    SignedUploadRequestRequest:
+      type: object
+      description: 'ADM-UPL-001 & PUB-UPL-001: Request pre-signed direct S3 upload
+        URL.'
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        contentType:
+          type: string
+          minLength: 1
+          maxLength: 100
+        folder:
+          type: string
+          minLength: 1
+          default: uploads
+          maxLength: 50
+      required:
+      - contentType
+      - fileName
+    SignedUploadResponse:
+      type: object
+      description: Pre-signed direct S3 upload URL response.
+      properties:
+        uploadUrl:
+          type: string
+        objectKey:
+          type: string
+        bucket:
+          type: string
+        expiresIn:
+          type: integer
+      required:
+      - bucket
+      - expiresIn
+      - objectKey
+      - uploadUrl
+    StationEnum:
+      enum:
+      - kitchen
+      - bar
+      - grill
+      - pastry
+      type: string
+      description: |-
+        * `kitchen` - kitchen
+        * `bar` - bar
+        * `grill` - grill
+        * `pastry` - pastry
+  securitySchemes:
+    AdminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-adm_sid
+      description: Host-only session cookie for staff administrators (__Host-adm_sid).
+    MemberSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-mbr_sid
+      description: Host-only session cookie for guest members (__Host-mbr_sid).
+    PlatformSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-plt_sid
+      description: Host-only session cookie for platform administrators (__Host-plt_sid).

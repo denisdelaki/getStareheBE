@@ -1,0 +1,50 @@
+{
+  "endpointId": "AUTH-MBR-002",
+  "method": "POST",
+  "path": "/auth/member/register",
+  "name": "Member Registration",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/auth/member/register",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "email": "new.traveler@example.com",
+        "password": "***REDACTED***",
+        "firstName": "New",
+        "lastName": "Traveler",
+        "phone": "+254700999888"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": [
+    {
+      "caseName": "weak_password",
+      "call": {
+        "request": {
+          "method": "POST",
+          "path": "/auth/member/register",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": {
+            "email": "invalid@example.com",
+            "password": "***REDACTED***",
+            "firstName": "A",
+            "lastName": "B"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "endpointId": "PLT-TEN-002",
+  "method": "GET",
+  "path": "/api/v1/platform/tenants/{tenant_id}",
+  "name": "Get Platform Tenant Details",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/3e1f557c-7c73-447e-b44a-bb4f173c59dc",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": "Cookie realm=\"starehe\"",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "144",
+        "X-Request-ID": "req_97e99966ce084fe8",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "error": {
+          "code": "NOT_AUTHENTICATED",
+          "message": "Invalid or expired platform super-admin session.",
+          "fields": [],
+          "traceId": "req_97e99966ce084fe8"
+        }
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "tenant_not_found",
+      "call": {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/platform/tenants/bb000ea5-9d25-4abe-838f-8d2e3869d997",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": null
+        },
+        "response": {
+          "statusCode": 401,
+          "headers": {
+            "Content-Type": "application/json",
+            "WWW-Authenticate": "Cookie realm=\"starehe\"",
+            "Vary": "Accept, origin",
+            "Allow": "GET, HEAD, OPTIONS",
+            "X-Frame-Options": "DENY",
+            "Content-Length": "144",
+            "X-Request-ID": "req_3a24d563e90c4945",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "error": {
+              "code": "NOT_AUTHENTICATED",
+              "message": "Invalid or expired platform super-admin session.",
+              "fields": [],
+              "traceId": "req_3a24d563e90c4945"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

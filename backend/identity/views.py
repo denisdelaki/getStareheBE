@@ -1,5 +1,7 @@
 """Authentication views for Member, Admin, and Platform audiences."""
 
+from typing import Any
+
 from django.db import IntegrityError
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -10,8 +12,10 @@ from rest_framework.views import APIView
 
 from core.sessions.cookie_helpers import (
     COOKIE_NAMES,
+    CSRF_COOKIE_NAME,
     delete_csrf_cookie,
     delete_session_cookie,
+    generate_csrf_token,
     set_csrf_cookie,
     set_session_cookie,
 )
@@ -24,13 +28,16 @@ from identity.authentication import (
 from identity.models import User
 from identity.serializers import (
     AuthSessionResponseSerializer,
+    ChangePasswordRequestSerializer,
     LoginRequestSerializer,
     MemberRegisterRequestSerializer,
 )
 from identity.services import (
+    change_user_password,
     check_rate_limit,
     create_session,
     dummy_password_check,
+    is_temp_password_expired,
     record_failed_attempt,
     reset_rate_limit,
     revoke_session_by_token,
@@ -46,6 +53,24 @@ def _invalid_credentials_response() -> Response:
             "error": {
                 "code": "INVALID_CREDENTIALS",
                 "message": "We couldn't sign you in with those details.",
+                "fields": [],
+                "traceId": trace_id,
+            }
+        },
+        status=status.HTTP_401_UNAUTHORIZED,
+    )
+
+
+def _temp_password_expired_response() -> Response:
+    trace_id = get_active_trace_id() or "unknown_trace"
+    return Response(
+        {
+            "error": {
+                "code": "TEMP_PASSWORD_EXPIRED",
+                "message": (
+                    "Your temporary password has expired after 1 hour. "
+                    "Please contact your administrator to reset your password."
+                ),
                 "fields": [],
                 "traceId": trace_id,
             }
@@ -282,8 +307,27 @@ class MemberLogoutView(APIView):
         return res
 
 
+class _CsrfBootstrapSessionView(APIView):
+    """Base session view that bootstraps XSRF-TOKEN on GET (both 200 and unauthenticated 401)."""
+
+    def finalize_response(
+        self, request: Request, response: Response, *args: Any, **kwargs: Any
+    ) -> Response:
+        response = super().finalize_response(request, response, *args, **kwargs)
+        if (
+            request.method == "GET"
+            and response.status_code in (status.HTTP_200_OK, status.HTTP_401_UNAUTHORIZED)
+            and CSRF_COOKIE_NAME not in response.cookies
+        ):
+            set_csrf_cookie(
+                response,
+                request.COOKIES.get(CSRF_COOKIE_NAME) or generate_csrf_token(),
+            )
+        return response
+
+
 @extend_schema(responses={200: AuthSessionResponseSerializer})
-class MemberSessionView(APIView):
+class MemberSessionView(_CsrfBootstrapSessionView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [MemberSessionAuthentication]
 
@@ -310,7 +354,7 @@ class MemberSessionView(APIView):
             status=status.HTTP_200_OK,
         )
         if session:
-            set_csrf_cookie(res, session.csrf_token)
+            set_csrf_cookie(res, request.COOKIES.get(CSRF_COOKIE_NAME) or generate_csrf_token())
         return res
 
 
@@ -357,7 +401,13 @@ class AdminLoginView(APIView):
         if is_limited:
             return _rate_limited_response(retry_after)
 
-        user = User.objects.filter(audience="admin", email=identifier, is_active=True).first()
+        tenant_id = getattr(request._request, "tenant_id", None)
+        admin_qs = User.objects.filter(audience="admin", email=identifier, is_active=True)
+        user = (
+            admin_qs.filter(tenant_id=tenant_id).first()
+            if tenant_id
+            else admin_qs.first()
+        )
 
         if not user or not user.password:
             dummy_password_check()
@@ -367,6 +417,9 @@ class AdminLoginView(APIView):
         if not verify_password(password, user.password):
             record_failed_attempt(rate_limit_key)
             return _invalid_credentials_response()
+
+        if is_temp_password_expired(user):
+            return _temp_password_expired_response()
 
         reset_rate_limit(rate_limit_key)
         session, raw_token, csrf_token = create_session(
@@ -380,7 +433,10 @@ class AdminLoginView(APIView):
                 "first_name": user.first_name,
                 "last_name": user.last_name,
                 "audience": user.audience,
+                "role": user.role,
                 "tenant_id": user.tenant_id,
+                "must_change_password": user.must_change_password,
+                "mustChangePassword": user.must_change_password,
             },
             "idle_expires_at": session.idle_expires_at,
             "absolute_expires_at": session.absolute_expires_at,
@@ -408,7 +464,7 @@ class AdminLogoutView(APIView):
 
 
 @extend_schema(responses={200: AuthSessionResponseSerializer})
-class AdminSessionView(APIView):
+class AdminSessionView(_CsrfBootstrapSessionView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [AdminSessionAuthentication]
 
@@ -426,7 +482,10 @@ class AdminSessionView(APIView):
                     "first_name": user.first_name,
                     "last_name": user.last_name,
                     "audience": user.audience,
+                    "role": user.role,
                     "tenant_id": user.tenant_id,
+                    "must_change_password": user.must_change_password,
+                    "mustChangePassword": user.must_change_password,
                 },
                 "idle_expires_at": session.idle_expires_at if session else None,
                 "absolute_expires_at": session.absolute_expires_at if session else None,
@@ -434,7 +493,7 @@ class AdminSessionView(APIView):
             status=status.HTTP_200_OK,
         )
         if session:
-            set_csrf_cookie(res, session.csrf_token)
+            set_csrf_cookie(res, request.COOKIES.get(CSRF_COOKIE_NAME) or generate_csrf_token())
         return res
 
 
@@ -451,6 +510,51 @@ class AdminRefreshView(APIView):
                 status=status.HTTP_200_OK,
             )
         return _invalid_credentials_response()
+
+
+@extend_schema(
+    summary="Change Admin/Employee Password",
+    request=ChangePasswordRequestSerializer,
+    responses={200: dict, 400: dict, 401: dict},
+)
+class AdminChangePasswordView(APIView):
+    """AUTH-ADM-006: Completes forced first-login or voluntary staff password change."""
+
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [AdminSessionAuthentication]
+
+    def post(self, request: Request) -> Response:
+        user = request.user
+        if not isinstance(user, User):
+            return _invalid_credentials_response()
+
+        serializer = ChangePasswordRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        updated_user = change_user_password(
+            user=user,
+            current_password=data["resolved_current"],
+            new_password=data["resolved_new"],
+        )
+
+        return Response(
+            {
+                "status": "password_changed",
+                "user": {
+                    "id": updated_user.id,
+                    "email": updated_user.email,
+                    "first_name": updated_user.first_name,
+                    "last_name": updated_user.last_name,
+                    "audience": updated_user.audience,
+                    "role": updated_user.role,
+                    "tenant_id": updated_user.tenant_id,
+                    "must_change_password": updated_user.must_change_password,
+                    "mustChangePassword": updated_user.must_change_password,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -529,7 +633,7 @@ class PlatformLogoutView(APIView):
 
 
 @extend_schema(responses={200: AuthSessionResponseSerializer})
-class PlatformSessionView(APIView):
+class PlatformSessionView(_CsrfBootstrapSessionView):
     permission_classes = [IsAuthenticated]
     authentication_classes = [PlatformSessionAuthentication]
 
@@ -554,7 +658,7 @@ class PlatformSessionView(APIView):
             status=status.HTTP_200_OK,
         )
         if session:
-            set_csrf_cookie(res, session.csrf_token)
+            set_csrf_cookie(res, request.COOKIES.get(CSRF_COOKIE_NAME) or generate_csrf_token())
         return res
 
 

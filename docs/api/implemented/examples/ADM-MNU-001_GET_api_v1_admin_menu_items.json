@@ -1,0 +1,41 @@
+{
+  "endpointId": "ADM-MNU-001",
+  "method": "GET",
+  "path": "/api/v1/admin/menu/items",
+  "name": "List Staff Menu Items",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/menu/items",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": "Cookie realm=\"starehe\"",
+        "Vary": "Accept, origin",
+        "Allow": "GET, POST, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "135",
+        "X-Request-ID": "req_3672219fd02b4c0e",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "error": {
+          "code": "NOT_AUTHENTICATED",
+          "message": "Invalid or expired staff admin session.",
+          "fields": [],
+          "traceId": "req_3672219fd02b4c0e"
+        }
+      }
+    }
+  },
+  "errors": []
+}

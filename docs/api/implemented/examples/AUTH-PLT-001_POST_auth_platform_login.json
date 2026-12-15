@@ -1,0 +1,45 @@
+{
+  "endpointId": "AUTH-PLT-001",
+  "method": "POST",
+  "path": "/auth/platform/login",
+  "name": "Platform Superadmin Login",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/auth/platform/login",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "email": "owner@getstarehe.com",
+        "password": "***REDACTED***"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": [
+    {
+      "caseName": "non_platform_credentials",
+      "call": {
+        "request": {
+          "method": "POST",
+          "path": "/auth/platform/login",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": {
+            "email": "guest.wanjiku@example.com",
+            "password": "***REDACTED***"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    }
+  ]
+}

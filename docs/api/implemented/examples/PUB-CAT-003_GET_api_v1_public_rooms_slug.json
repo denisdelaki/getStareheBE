@@ -1,0 +1,91 @@
+{
+  "endpointId": "PUB-CAT-003",
+  "method": "GET",
+  "path": "/api/v1/public/rooms/{slug}",
+  "name": "Get Public Room Details",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/rooms/deluxe-ocean-suite",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "ETag": "\"1\"",
+        "Cache-Control": "public, max-age=300",
+        "Vary": "Host, Accept-Encoding, Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "467",
+        "X-Request-ID": "req_106a582f104b4476",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "id": "0bdc4f03-e641-42c6-8ea5-be1ef881d59f",
+        "name": "Deluxe Ocean Suite",
+        "slug": "deluxe-ocean-suite",
+        "description": "Panoramic view of the Indian Ocean with private plunge pool.",
+        "baseOccupancy": 2,
+        "maxOccupancy": 3,
+        "basePriceMinor": 2500000,
+        "currency": "KES",
+        "priceDisplay": "KES 25,000/night",
+        "amenities": [
+          "Ocean View",
+          "Private Pool",
+          "High-Speed WiFi",
+          "Espresso Machine"
+        ],
+        "images": [
+          "https://images.getstarehe.com/deluxe-ocean-suite-1.jpg"
+        ],
+        "isPublished": true,
+        "version": 1
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "room_not_found",
+      "call": {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/public/rooms/nonexistent-suite",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": null
+        },
+        "response": {
+          "statusCode": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Vary": "Accept, origin",
+            "Allow": "GET, HEAD, OPTIONS",
+            "X-Frame-Options": "DENY",
+            "Content-Length": "133",
+            "X-Request-ID": "req_25aab4d60ed14c6b",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "error": {
+              "code": "NOT_FOUND",
+              "message": "Room with slug 'nonexistent-suite' not found.",
+              "fields": [],
+              "traceId": "req_25aab4d60ed14c6b"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

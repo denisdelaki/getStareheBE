@@ -1,0 +1,26 @@
+{
+  "endpointId": "PUB-PAY-001",
+  "method": "POST",
+  "path": "/api/v1/public/payments/initiate",
+  "name": "Initiate Guest Checkout Payment Intent",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/payments/initiate",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "method": "mpesa",
+        "orderId": "72a9d00d-e60f-4d35-a9ab-5a1378c20490",
+        "phoneNumber": "+254700123456"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

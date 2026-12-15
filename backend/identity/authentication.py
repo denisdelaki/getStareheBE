@@ -79,6 +79,12 @@ class AdminSessionAuthentication(BaseAuthentication):
             raise AuthenticationFailed("Invalid or expired staff admin session.")
 
         user, session = result
+        host_tenant_id = getattr(request._request, "tenant_id", None)
+        if host_tenant_id and session.tenant_id and str(session.tenant_id) != str(host_tenant_id):
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied("TENANT_MISMATCH")
+
         # Bind authoritative staff tenant to request context and database RLS
         if session.tenant_id:
             set_active_tenant_id(str(session.tenant_id))

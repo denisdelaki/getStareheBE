@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,6 +26,9 @@ from api.v1.admin.serializers import (
     AdminServiceCreateSerializer,
     AdminServiceListItemSerializer,
     AdminServicePublishSerializer,
+    AdminStaffCreateRequestSerializer,
+    AdminStaffListItemSerializer,
+    AdminStaffResetPasswordRequestSerializer,
     AdminTableListItemSerializer,
     AdminTableReservationCreateSerializer,
     AdminTableReservationListItemSerializer,
@@ -75,6 +78,9 @@ from dining.services import (
     update_table_status,
 )
 from identity.authentication import AdminSessionAuthentication
+from identity.models import User
+from identity.services import create_tenant_employee, reset_tenant_employee_password
+from tenants.models import Tenant
 
 
 class AdminRoomTypesListView(APIView):
@@ -819,3 +825,128 @@ class AdminSignedUploadView(APIView):
             content_type=content_type,
         )
         return Response(res, status=status.HTTP_200_OK)
+
+
+class AdminStaffListCreateView(APIView):
+    """ADM-STF-001 / ADM-STF-002: List or create tenant employee accounts."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [IsAuthenticated, IsAudience("admin"), HasPermission("staff:read")]
+
+    def get_permissions(self) -> list[BasePermission]:
+        if self.request.method == "POST":
+            return [
+                IsAuthenticated(),
+                IsAudience("admin")(),
+                HasPermission("staff:write")(),
+            ]
+        return [
+            IsAuthenticated(),
+            IsAudience("admin")(),
+            HasPermission("staff:read")(),
+        ]
+
+    @extend_schema(
+        summary="List Tenant Employees",
+        responses={200: AdminStaffListItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        employees = User.objects.filter(
+            tenant_id=tenant_id,
+            audience="admin",
+        ).order_by("-created_at")
+        serializer = AdminStaffListItemSerializer(employees, many=True)
+        return Response({"items": serializer.data}, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        summary="Create Tenant Employee",
+        request=AdminStaffCreateRequestSerializer,
+        responses={201: dict, 400: dict, 409: dict},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        tenant = Tenant.objects.filter(id=tenant_id).first()
+        if not tenant:
+            raise NotFoundError("Associated tenant not found.")
+
+        serializer = AdminStaffCreateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        employee, temp_password, expires_at = create_tenant_employee(
+            tenant=tenant,
+            email=data["email"],
+            first_name=data["resolved_first_name"],
+            last_name=data["resolved_last_name"],
+            role=data.get("role", "staff"),
+            phone=data.get("phone", ""),
+            actor_user_id=str(request.user.id) if request.user else None,
+        )
+
+        emp_data = AdminStaffListItemSerializer(employee).data
+        return Response(
+            {
+                "employee": emp_data,
+                "credentials": {
+                    "userId": str(employee.id),
+                    "email": employee.email,
+                    "temporaryPassword": temp_password,
+                    "expiresAt": expires_at.isoformat(),
+                    "mustChangePassword": True,
+                },
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AdminStaffResetPasswordView(APIView):
+    """ADM-STF-003: Tenant admin resets an employee's password within their own tenant."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasPermission("staff:write"),
+    ]
+
+    @extend_schema(
+        summary="Reset Tenant Employee Password",
+        request=AdminStaffResetPasswordRequestSerializer,
+        responses={200: dict, 404: dict},
+    )
+    def post(self, request: Request, employee_id: str) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        req_serializer = AdminStaffResetPasswordRequestSerializer(data=request.data or {})
+        req_serializer.is_valid(raise_exception=True)
+        reason = req_serializer.validated_data.get("reason", "")
+
+        employee, temp_password, expires_at = reset_tenant_employee_password(
+            tenant_id=tenant_id,
+            employee_id=str(employee_id),
+            actor_user_id=str(request.user.id) if request.user else None,
+            reason=reason,
+        )
+
+        return Response(
+            {
+                "employee": AdminStaffListItemSerializer(employee).data,
+                "credentials": {
+                    "userId": str(employee.id),
+                    "email": employee.email,
+                    "temporaryPassword": temp_password,
+                    "expiresAt": expires_at.isoformat(),
+                    "mustChangePassword": True,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )

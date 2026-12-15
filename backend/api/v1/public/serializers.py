@@ -29,6 +29,7 @@ class PublicTenantConfigSerializer(serializers.Serializer[Any]):
     businessType = serializers.CharField()
     status = serializers.CharField()
     subdomain = serializers.CharField()
+    urls = serializers.DictField(child=serializers.CharField(), required=False)
     capabilities = serializers.ListField(child=serializers.CharField())
     fulfillment = serializers.DictField(child=serializers.BooleanField())
     branding = PublicTenantBrandingSerializer()

@@ -1,0 +1,41 @@
+{
+  "endpointId": "ADM-KIT-001",
+  "method": "GET",
+  "path": "/api/v1/admin/kitchen/orders",
+  "name": "List Kitchen Kanban Orders",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/kitchen/orders",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": "Cookie realm=\"starehe\"",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "135",
+        "X-Request-ID": "req_7232f253c6644340",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "error": {
+          "code": "NOT_AUTHENTICATED",
+          "message": "Invalid or expired staff admin session.",
+          "fields": [],
+          "traceId": "req_7232f253c6644340"
+        }
+      }
+    }
+  },
+  "errors": []
+}

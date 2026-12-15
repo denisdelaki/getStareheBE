@@ -1,0 +1,30 @@
+{
+  "endpointId": "ADM-SRV-002",
+  "method": "POST",
+  "path": "/api/v1/admin/services",
+  "name": "Create Staff Service/Experience",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/services",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "name": "Bush Breakfast in the Wild",
+        "category": "dining",
+        "headline": "Champagne breakfast overlooking the savannah",
+        "description": "Full English & coastal breakfast served in the national park reserve.",
+        "duration": "2 hours",
+        "basePriceMinor": 450000,
+        "priceDisplay": "KES 4,500 per person"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

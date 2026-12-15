@@ -3,34 +3,50 @@
 from pathlib import Path
 
 import environ
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env(
     DEBUG=(bool, False),
-    SECRET_KEY=(str, "insecure-dev-key-change-in-production-minimum-50-characters-long!"),
-    DATABASE_URL=(str, "postgres://starehe_owner:starehe_owner_pass@localhost:5432/starehe_db"),
+    SECRET_KEY=(str, ""),
+    DATABASE_URL=(str, ""),
     REDIS_URL=(str, "redis://localhost:6379/0"),
     CELERY_BROKER_URL=(str, "redis://localhost:6379/1"),
     ALLOWED_HOSTS=(list, ["*"]),
+    PLATFORM_HOSTS_ALLOWLIST=(list, ["platform.getstarehe.com", "localhost", "127.0.0.1"]),
     CORS_ALLOWED_ORIGINS=(list, []),
+    CSRF_COOKIE_SECURE=(bool, True),
+    TENANT_BASE_DOMAIN=(str, "getstarehe.com"),
+    TENANT_ID_ROUTING_ENABLED=(bool, False),
+    TENANT_PATH_PREFIX=(str, "/t"),
+    SHARED_TENANT_HOSTS=(list, []),
+    TENANT_DEV_PUBLIC_BASE_URL=(str, "http://localhost:4200"),
+    TENANT_DEV_MEMBER_BASE_URL=(str, "http://localhost:4201"),
+    TENANT_DEV_ADMIN_BASE_URL=(str, "http://localhost:4202"),
+    TENANT_DEV_DOMAIN_ENABLED=(bool, False),
+    TENANT_DEV_BASE_DOMAIN=(str, "localhost"),
+    TENANT_DEV_PORT=(int, 4200),
+    TENANT_DEV_SCHEME=(str, "http"),
     STATIC_ROOT=(str, str(BASE_DIR / "staticfiles")),
     STATIC_URL=(str, "/static/"),
     MEDIA_ROOT=(str, str(BASE_DIR / "media")),
     MEDIA_URL=(str, "/media/"),
     AWS_STORAGE_BUCKET_NAME=(str, "getstarehe-assets"),
     AWS_S3_ENDPOINT_URL=(str, "http://localhost:9000"),
-    AWS_ACCESS_KEY_ID=(str, "minioadmin"),
-    AWS_SECRET_ACCESS_KEY=(str, "minioadmin"),
-    ENCRYPTION_MASTER_KEY=(str, "starehe-dev-master-encryption-key-32b!!"),
+    AWS_ACCESS_KEY_ID=(str, ""),
+    AWS_SECRET_ACCESS_KEY=(str, ""),
+    ENCRYPTION_MASTER_KEY=(str, ""),
     SENTRY_DSN=(str, ""),
     OTEL_EXPORTER_OTLP_ENDPOINT=(str, ""),
     ENABLE_API_DOCS=(bool, True),
-    INTERNAL_PROBE_SECRET=(str, "dev-internal-secret"),
+    INTERNAL_PROBE_SECRET=(str, ""),
 )
 
-# Read .env if present
-environ.Env.read_env(BASE_DIR / ".env")
+# Read .env if present (support both repo root and backend/ directory)
+for _env_file in (BASE_DIR.parent / ".env", BASE_DIR / ".env"):
+    if _env_file.exists():
+        environ.Env.read_env(_env_file)
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
@@ -105,14 +121,20 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # Database Configuration with PgBouncer & RLS compatibility
-DATABASES = {
-    "default": env.db(
-        "DATABASE_URL",
-        default="postgres://starehe_owner:starehe_owner_pass@localhost:5432/starehe_db",
-    )
-}
-DATABASES["default"]["ATOMIC_REQUESTS"] = True
-DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+if env("DATABASE_URL"):
+    DATABASES = {
+        "default": env.db("DATABASE_URL"),
+    }
+    DATABASES["default"]["ATOMIC_REQUESTS"] = True
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",
+            "ATOMIC_REQUESTS": True,
+        }
+    }
 
 # Password validation with Argon2id default
 PASSWORD_HASHERS = [
@@ -228,6 +250,38 @@ CSRF_HEADER_NAME = "HTTP_X_XSRF_TOKEN"
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_PATH = "/"
+CSRF_COOKIE_SECURE = env("CSRF_COOKIE_SECURE")
+PLATFORM_HOSTS_ALLOWLIST = env("PLATFORM_HOSTS_ALLOWLIST")
+TENANT_BASE_DOMAIN = env("TENANT_BASE_DOMAIN")
+TENANT_ID_ROUTING_ENABLED = env("TENANT_ID_ROUTING_ENABLED")
+TENANT_PATH_PREFIX = env("TENANT_PATH_PREFIX")
+SHARED_TENANT_HOSTS = env("SHARED_TENANT_HOSTS")
+TENANT_DEV_PUBLIC_BASE_URL = env("TENANT_DEV_PUBLIC_BASE_URL")
+TENANT_DEV_MEMBER_BASE_URL = env("TENANT_DEV_MEMBER_BASE_URL")
+TENANT_DEV_ADMIN_BASE_URL = env("TENANT_DEV_ADMIN_BASE_URL")
+TENANT_DEV_DOMAIN_ENABLED = env("TENANT_DEV_DOMAIN_ENABLED")
+TENANT_DEV_BASE_DOMAIN = env("TENANT_DEV_BASE_DOMAIN")
+TENANT_DEV_PORT = env("TENANT_DEV_PORT")
+TENANT_DEV_SCHEME = env("TENANT_DEV_SCHEME")
+ALLOW_DEV_ORIGIN_TENANT_FALLBACK = False
+
+# CORS headers required by Angular / SPA clients
+CORS_ALLOW_HEADERS = [
+    *default_headers,
+    "x-xsrf-token",
+    "if-match",
+    "idempotency-key",
+    "x-booking-token",
+    "x-request-id",
+    "x-tenant-id",
+    "x-tenant-slug",
+]
+CORS_EXPOSE_HEADERS = [
+    "etag",
+    "location",
+    "retry-after",
+    "x-request-id",
+]
 
 # Sentry (disabled if DSN empty)
 SENTRY_DSN = env("SENTRY_DSN")

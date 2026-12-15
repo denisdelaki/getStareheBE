@@ -1,8 +1,11 @@
 """Management command to seed demo tenants, subscription plans, and test accounts."""
 
+import os
+import secrets
 from typing import Any
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from identity.models import User
@@ -14,6 +17,9 @@ class Command(BaseCommand):
     help = "Seeds initial demo data including hotel and restaurant tenants, plans, and demo users."
 
     def handle(self, *args: Any, **options: Any) -> None:
+        if not settings.DEBUG and not getattr(settings, "TESTING", False):
+            raise CommandError("seed_demo is restricted to development and test environments.")
+
         self.stdout.write("Starting demo database seeding...")
 
         with transaction.atomic():
@@ -84,11 +90,28 @@ class Command(BaseCommand):
                     "is_primary": True,
                 },
             )
+            Domain.objects.update_or_create(
+                host="serena-mountain.localhost",
+                defaults={
+                    "tenant": hotel,
+                    "kind": "platform_subdomain",
+                    "is_verified": True,
+                    "is_primary": False,
+                },
+            )
             TenantConfig.objects.update_or_create(
                 tenant=hotel,
                 defaults={
                     "config": {
-                        "capabilities": ["lodging", "dining", "loyalty"],
+                        "capabilities": [
+                            "lodging",
+                            "dining",
+                            "loyalty",
+                            "favorites",
+                            "tableReservations",
+                            "qrTableOrdering",
+                            "experiences",
+                        ],
                         "fulfillment": {
                             "dineIn": True,
                             "roomService": True,
@@ -170,11 +193,25 @@ class Command(BaseCommand):
                     "is_primary": True,
                 },
             )
+            Domain.objects.update_or_create(
+                host="talisman-bistro.localhost",
+                defaults={
+                    "tenant": dining,
+                    "kind": "platform_subdomain",
+                    "is_verified": True,
+                    "is_primary": False,
+                },
+            )
             TenantConfig.objects.update_or_create(
                 tenant=dining,
                 defaults={
                     "config": {
-                        "capabilities": ["dining", "tableReservations", "qrTableOrdering"],
+                        "capabilities": [
+                            "dining",
+                            "favorites",
+                            "tableReservations",
+                            "qrTableOrdering",
+                        ],
                         "fulfillment": {
                             "dineIn": True,
                             "takeaway": True,
@@ -199,12 +236,38 @@ class Command(BaseCommand):
             )
             self.stdout.write(self.style.SUCCESS("✓ Seeded Talisman Bistro (Dining-Only)"))
 
+            from dining.models import MenuCategory
+
+            default_categories = [
+                ("Breakfast", "breakfast", "Morning coastal breakfast & pastries", 1),
+                ("Lunch", "lunch", "Midday plates & coastal grills", 2),
+                ("Dinner", "dinner", "Evening signature dining & chef specials", 3),
+                ("Combos", "combos", "Sharing platters & curated pairings", 4),
+                ("Drinks", "drinks", "Fresh juices, cocktails & cellar selections", 5),
+            ]
+            for tenant_obj in (hotel, dining):
+                for cat_name, cat_slug, cat_desc, order in default_categories:
+                    MenuCategory.unscoped.update_or_create(
+                        tenant_id=tenant_obj.id,
+                        slug=cat_slug,
+                        defaults={
+                            "name": cat_name,
+                            "description": cat_desc,
+                            "display_order": order,
+                            "is_active": True,
+                        },
+                    )
+            self.stdout.write(self.style.SUCCESS("✓ Seeded Dining Menu Categories"))
+
             # 4. Seed Platform Super-Admin
-            platform_email = "superadmin@getstarehe.com"
+            platform_email = os.environ.get("SEED_SUPERADMIN_EMAIL", "superadmin@getstarehe.com")
             if not User.objects.filter(email=platform_email, audience="platform").exists():
+                platform_password = os.environ.get(
+                    "SEED_SUPERADMIN_PASSWORD"
+                ) or secrets.token_urlsafe(16)
                 User.objects.create(
                     email=platform_email,
-                    password=hash_password("SuperAdmin2026!"),
+                    password=hash_password(platform_password),
                     audience="platform",
                     tenant=None,
                     first_name="Super",
@@ -212,35 +275,51 @@ class Command(BaseCommand):
                     is_staff=True,
                     is_superuser=True,
                 )
+                if not os.environ.get("SEED_SUPERADMIN_PASSWORD"):
+                    self.stdout.write(
+                        f"  Generated dev password for {platform_email}: {platform_password}"
+                    )
             self.stdout.write(self.style.SUCCESS("✓ Seeded platform super-admin"))
 
             # 5. Seed Hotel Staff & Member Users
-            hotel_staff_email = "manager@hotela.getstarehe.com"
+            hotel_staff_email = os.environ.get("SEED_STAFF_EMAIL", "manager@hotela.getstarehe.com")
             if not User.objects.filter(
                 email=hotel_staff_email, audience="admin", tenant=hotel
             ).exists():
+                staff_password = os.environ.get("SEED_STAFF_PASSWORD") or secrets.token_urlsafe(16)
                 User.objects.create(
                     email=hotel_staff_email,
-                    password=hash_password("HotelStaffPass123!"),
+                    password=hash_password(staff_password),
                     audience="admin",
                     tenant=hotel,
                     first_name="Juma",
                     last_name="Otieno",
                     is_staff=True,
                 )
+                if not os.environ.get("SEED_STAFF_PASSWORD"):
+                    self.stdout.write(
+                        f"  Generated dev password for {hotel_staff_email}: {staff_password}"
+                    )
 
-            hotel_guest_email = "guest@hotela.getstarehe.com"
+            hotel_guest_email = os.environ.get("SEED_MEMBER_EMAIL", "guest@hotela.getstarehe.com")
             if not User.objects.filter(
                 email=hotel_guest_email, audience="member", tenant=hotel
             ).exists():
+                member_password = os.environ.get("SEED_MEMBER_PASSWORD") or secrets.token_urlsafe(
+                    16
+                )
                 User.objects.create(
                     email=hotel_guest_email,
-                    password=hash_password("MemberPass12345!"),
+                    password=hash_password(member_password),
                     audience="member",
                     tenant=hotel,
                     first_name="Wanjiku",
                     last_name="Kamau",
                 )
+                if not os.environ.get("SEED_MEMBER_PASSWORD"):
+                    self.stdout.write(
+                        f"  Generated dev password for {hotel_guest_email}: {member_password}"
+                    )
             self.stdout.write(self.style.SUCCESS("✓ Seeded Hotel staff and member guest accounts"))
 
         self.stdout.write(self.style.SUCCESS("\nDemo database successfully seeded!"))

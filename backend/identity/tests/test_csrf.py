@@ -2,10 +2,10 @@
 
 import pytest
 from django.http import HttpResponse
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 
 from core.csrf.middleware import DynamicTenantCsrfMiddleware
-from core.sessions.cookie_helpers import CSRF_COOKIE_NAME
+from core.sessions.cookie_helpers import CSRF_COOKIE_NAME, set_csrf_cookie, set_session_cookie
 from tenants.models import Domain, Tenant
 
 
@@ -99,3 +99,48 @@ class TestDynamicTenantCsrf:
         response = csrf_middleware(request)
         assert response.status_code == 200
         assert response.content == b"SUCCESS"
+
+    def test_platform_login_allows_127_0_0_1_origin_when_allowlisted(
+        self, csrf_middleware: DynamicTenantCsrfMiddleware, rf: RequestFactory
+    ) -> None:
+        token = "platform_token_123456"
+        request = rf.post(
+            "/auth/platform/login",
+            HTTP_X_XSRF_TOKEN=token,
+            HTTP_ORIGIN="http://127.0.0.1:8000",
+            HTTP_HOST="127.0.0.1:8000",
+        )
+        request.COOKIES[CSRF_COOKIE_NAME] = token
+
+        response = csrf_middleware(request)
+        assert response.status_code == 200
+        assert response.content == b"SUCCESS"
+
+    @override_settings(PLATFORM_HOSTS_ALLOWLIST=["platform.getstarehe.com"])
+    def test_platform_login_rejects_unallowlisted_origin(
+        self, csrf_middleware: DynamicTenantCsrfMiddleware, rf: RequestFactory
+    ) -> None:
+        token = "platform_token_123456"
+        request = rf.post(
+            "/auth/platform/login",
+            HTTP_X_XSRF_TOKEN=token,
+            HTTP_ORIGIN="http://127.0.0.1:8000",
+            HTTP_HOST="127.0.0.1:8000",
+        )
+        request.COOKIES[CSRF_COOKIE_NAME] = token
+
+        response = csrf_middleware(request)
+        assert response.status_code == 403
+        assert b"Untrusted platform origin: 127.0.0.1" in response.content
+
+    @override_settings(CSRF_COOKIE_SECURE=False, SESSION_COOKIE_SECURE=False)
+    def test_cookie_helpers_respect_csrf_secure_setting_and_preserve_host_prefix_secure(
+        self,
+    ) -> None:
+        response = HttpResponse("OK")
+        set_csrf_cookie(response, "dev_csrf_token_123")
+        set_session_cookie(response, "dev_session_token_123", audience="platform")
+
+        assert not response.cookies[CSRF_COOKIE_NAME]["secure"]
+        # __Host- cookies must always retain Secure=True per RFC 6265bis
+        assert response.cookies["__Host-plt_sid"]["secure"] is True

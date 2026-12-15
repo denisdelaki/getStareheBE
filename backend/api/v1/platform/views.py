@@ -1,18 +1,22 @@
 """Platform administration control plane views (PLT-TEN-001..003, PLT-PLN-001)."""
 
+from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.v1.platform.serializers import (
+    PlatformAdminPasswordResetRequestSerializer,
     PlatformPlanSerializer,
+    PlatformTenantCreateRequestSerializer,
     PlatformTenantDetailSerializer,
     PlatformTenantItemSerializer,
     PlatformTenantStatusUpdateRequestSerializer,
     PlatformTenantStatusUpdateResponseSerializer,
+    TemporaryCredentialsSerializer,
 )
 from core.concurrency.optimistic import check_optimistic_concurrency
 from core.errors.catalog import NotFoundError
@@ -20,20 +24,37 @@ from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasPermission, IsAudience
 from core.security.step_up import verify_step_up_authorization
 from identity.authentication import PlatformSessionAuthentication
-from identity.services import revoke_all_tenant_sessions
+from identity.services import (
+    provision_tenant_admin,
+    reset_tenant_admin_password,
+    revoke_all_tenant_sessions,
+)
 from tenants.selectors import (
     get_platform_tenant_by_id,
     list_platform_plans_queryset,
     list_platform_tenants_queryset,
 )
-from tenants.services import update_tenant_status
+from tenants.services import create_tenant, update_tenant_status
 
 
 class PlatformTenantsListView(APIView):
-    """PLT-TEN-001: List managed tenants with filtering and cursor pagination."""
+    """PLT-TEN-001 / PLT-TEN-006: List managed tenants or provision a new tenant."""
 
     authentication_classes = [PlatformSessionAuthentication]
     permission_classes = [IsAuthenticated, IsAudience("platform"), HasPermission("tenants:read")]
+
+    def get_permissions(self) -> list[BasePermission]:
+        if self.request.method == "POST":
+            return [
+                IsAuthenticated(),
+                IsAudience("platform")(),
+                HasPermission("tenants:write")(),
+            ]
+        return [
+            IsAuthenticated(),
+            IsAudience("platform")(),
+            HasPermission("tenants:read")(),
+        ]
 
     @extend_schema(
         summary="List Platform Tenants",
@@ -53,6 +74,67 @@ class PlatformTenantsListView(APIView):
 
         serializer = PlatformTenantItemSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
+
+    @extend_schema(
+        summary="Create Platform Tenant",
+        request=PlatformTenantCreateRequestSerializer,
+        responses={201: PlatformTenantItemSerializer, 400: dict, 409: dict},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = PlatformTenantCreateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        user_id = str(request.user.id) if request.user else None
+        owner_email = data.get("ownerEmail") or data.get("owner_email")
+
+        with transaction.atomic():
+            tenant, _audit_id = create_tenant(
+                name=data["resolved_name"],
+                subdomain=data.get("subdomain") or data.get("slug"),
+                business_type=data.get("businessType") or data.get("business_type"),
+                property_type=data.get("propertyType"),
+                is_dining_only=data.get("isDiningOnly")
+                if "isDiningOnly" in data
+                else data.get("is_dining_only"),
+                country=data.get("country", "KE"),
+                rooms_count=data.get("roomsCount")
+                if "roomsCount" in data
+                else data.get("numberOfRooms", 0),
+                plan_slug=data.get("planSlug") or data.get("plan"),
+                features=data.get("capabilities") or data.get("features"),
+                fulfillment=data.get("fulfillment"),
+                owner_email=owner_email,
+                branding=data.get("branding"),
+                contact=data.get("contact"),
+                tenant_status=data.get("status", "active"),
+                user_id=user_id,
+            )
+
+            admin_user, temp_password, expires_at = provision_tenant_admin(
+                tenant=tenant,
+                email=owner_email,
+                actor_user_id=user_id,
+            )
+
+        # Reload with related config, domains, and subscription for response serialization
+        hydrated = get_platform_tenant_by_id(str(tenant.id)) or tenant
+        out_serializer = PlatformTenantItemSerializer(hydrated)
+        payload = dict(out_serializer.data)
+        payload["adminCredentials"] = TemporaryCredentialsSerializer(
+            {
+                "userId": admin_user.id,
+                "email": admin_user.email,
+                "temporaryPassword": temp_password,
+                "expiresAt": expires_at,
+                "mustChangePassword": True,
+            }
+        ).data
+
+        res = Response(payload, status=status.HTTP_201_CREATED)
+        res["Location"] = f"/api/v1/platform/tenants/{tenant.id}"
+        res["ETag"] = tenant.get_etag()
+        return res
 
 
 class PlatformTenantDetailView(APIView):
@@ -125,6 +207,52 @@ class PlatformTenantStatusView(APIView):
         res = Response(res_serializer.data, status=status.HTTP_200_OK)
         res["ETag"] = updated_tenant.get_etag()
         return res
+
+
+class PlatformTenantAdminResetPasswordView(APIView):
+    """PLT-TEN-007: Platform superadmin resets a tenant's primary admin password."""
+
+    authentication_classes = [PlatformSessionAuthentication]
+    permission_classes = [IsAuthenticated, IsAudience("platform"), HasPermission("tenants:write")]
+
+    @extend_schema(
+        summary="Reset Tenant Admin Password",
+        request=PlatformAdminPasswordResetRequestSerializer,
+        responses={200: TemporaryCredentialsSerializer, 404: dict},
+    )
+    def post(self, request: Request, tenant_id: str) -> Response:
+        tenant = get_platform_tenant_by_id(tenant_id)
+        if not tenant:
+            raise NotFoundError(f"Tenant '{tenant_id}' not found.")
+
+        req_serializer = PlatformAdminPasswordResetRequestSerializer(data=request.data or {})
+        req_serializer.is_valid(raise_exception=True)
+        reason = req_serializer.validated_data.get("reason", "")
+
+        user_id = str(request.user.id) if request.user else None
+        admin_user, temp_password, expires_at = reset_tenant_admin_password(
+            tenant=tenant,
+            actor_user_id=user_id,
+            reason=reason,
+        )
+
+        creds = TemporaryCredentialsSerializer(
+            {
+                "userId": admin_user.id,
+                "email": admin_user.email,
+                "temporaryPassword": temp_password,
+                "expiresAt": expires_at,
+                "mustChangePassword": True,
+            }
+        ).data
+        return Response(
+            {
+                "tenantId": str(tenant.id),
+                "tenantName": tenant.name,
+                "adminCredentials": creds,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class PlatformPlansListView(APIView):

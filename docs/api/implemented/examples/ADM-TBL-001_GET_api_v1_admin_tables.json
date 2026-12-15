@@ -1,0 +1,41 @@
+{
+  "endpointId": "ADM-TBL-001",
+  "method": "GET",
+  "path": "/api/v1/admin/tables",
+  "name": "List Staff Dining Tables",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/tables",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": "Cookie realm=\"starehe\"",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "135",
+        "X-Request-ID": "req_b18671a4232641b3",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "error": {
+          "code": "NOT_AUTHENTICATED",
+          "message": "Invalid or expired staff admin session.",
+          "fields": [],
+          "traceId": "req_b18671a4232641b3"
+        }
+      }
+    }
+  },
+  "errors": []
+}

@@ -303,6 +303,53 @@ class TestCsrfBootstrapHardening:
         )
         assert res.status_code == status.HTTP_403_FORBIDDEN
 
+    def test_platform_session_bootstraps_xsrf_cookie_for_unauthenticated_login(
+        self,
+    ) -> None:
+        from rest_framework.test import APIClient
+
+        User.objects.create_user(
+            email="superadmin@getstarehe.com",
+            password="PlatformPassword123!",
+            audience="platform",
+            tenant=None,
+        )
+
+        client = APIClient()
+        session_res = client.get("/auth/platform/session", HTTP_HOST="127.0.0.1:8000")
+        assert session_res.status_code == status.HTTP_401_UNAUTHORIZED
+        assert CSRF_COOKIE_NAME in session_res.cookies
+        csrf_token = session_res.cookies[CSRF_COOKIE_NAME].value
+        assert len(csrf_token) > 20
+
+        login_res = client.post(
+            "/auth/platform/login",
+            data={
+                "identifier": "superadmin@getstarehe.com",
+                "password": "PlatformPassword123!",
+            },
+            format="json",
+            HTTP_HOST="127.0.0.1:8000",
+            HTTP_ORIGIN="http://127.0.0.1:8000",
+            HTTP_X_XSRF_TOKEN=csrf_token,
+        )
+        assert login_res.status_code == status.HTTP_200_OK
+        assert "__Host-plt_sid" in login_res.cookies
+        assert CSRF_COOKIE_NAME in login_res.cookies
+
+    def test_member_and_admin_session_bootstrap_xsrf_cookie_on_401(
+        self,
+        active_hotel_tenant: Tenant,
+    ) -> None:
+        from rest_framework.test import APIClient
+
+        client = APIClient()
+        for path in ("/auth/member/session", "/auth/admin/session"):
+            res = client.get(path, HTTP_HOST="reviewhotel.getstarehe.com")
+            assert res.status_code == status.HTTP_401_UNAUTHORIZED
+            assert CSRF_COOKIE_NAME in res.cookies
+            assert len(res.cookies[CSRF_COOKIE_NAME].value) > 20
+
 
 @pytest.mark.django_db
 class TestThemeSanitizationHardening:

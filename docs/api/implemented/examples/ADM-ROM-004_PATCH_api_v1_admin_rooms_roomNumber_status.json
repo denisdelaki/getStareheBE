@@ -1,0 +1,46 @@
+{
+  "endpointId": "ADM-ROM-004",
+  "method": "PATCH",
+  "path": "/api/v1/admin/rooms/{roomNumber}/status",
+  "name": "Update Room Operational Status",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/rooms/101/status",
+      "host": "hotela.getstarehe.com",
+      "headers": {
+        "HTTP_IF_MATCH": "\"1\""
+      },
+      "body": {
+        "status": "cleaning",
+        "notes": "Deep sanitization in progress"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": [
+    {
+      "caseName": "missing_if_match",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/admin/rooms/101/status",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": {
+            "status": "cleaning"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    }
+  ]
+}

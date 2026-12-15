@@ -19,6 +19,35 @@ class MemberRegisterRequestSerializer(serializers.Serializer[Any]):
     marketing_consent = serializers.BooleanField(default=False)
 
 
+class ChangePasswordRequestSerializer(serializers.Serializer[Any]):
+    currentPassword = serializers.CharField(
+        max_length=128, required=False, allow_blank=False, write_only=True
+    )
+    current_password = serializers.CharField(
+        max_length=128, required=False, allow_blank=False, write_only=True
+    )
+    newPassword = serializers.CharField(
+        max_length=128, required=False, allow_blank=False, write_only=True
+    )
+    new_password = serializers.CharField(
+        max_length=128, required=False, allow_blank=False, write_only=True
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        current = attrs.get("currentPassword") or attrs.get("current_password") or ""
+        new = attrs.get("newPassword") or attrs.get("new_password") or ""
+        errors: dict[str, list[str]] = {}
+        if not current:
+            errors["currentPassword"] = ["Current password is required."]
+        if not new:
+            errors["newPassword"] = ["New password is required."]
+        if errors:
+            raise serializers.ValidationError(errors)
+        attrs["resolved_current"] = current
+        attrs["resolved_new"] = new
+        return attrs
+
+
 class AuthUserResponseSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     email = serializers.EmailField()
@@ -26,7 +55,10 @@ class AuthUserResponseSerializer(serializers.Serializer[Any]):
     last_name = serializers.CharField()
     phone = serializers.CharField(allow_null=True)
     audience = serializers.CharField()
+    role = serializers.CharField(required=False, allow_blank=True)
     tenant_id = serializers.UUIDField(allow_null=True)
+    must_change_password = serializers.BooleanField(required=False, default=False)
+    mustChangePassword = serializers.BooleanField(required=False, default=False)
 
 
 class AuthSessionResponseSerializer(serializers.Serializer[Any]):

@@ -1,0 +1,50 @@
+{
+  "endpointId": "PUB-BKG-001",
+  "method": "POST",
+  "path": "/api/v1/public/bookings/quote",
+  "name": "Calculate Public Booking Quote",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/bookings/quote",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "roomSlug": "deluxe-ocean-suite",
+        "checkIn": "2026-11-30",
+        "checkOut": "2026-12-03",
+        "adults": 2,
+        "children": 0
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": [
+    {
+      "caseName": "invalid_dates",
+      "call": {
+        "request": {
+          "method": "POST",
+          "path": "/api/v1/public/bookings/quote",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": {
+            "roomSlug": "deluxe-ocean-suite",
+            "checkIn": "2026-12-03",
+            "checkOut": "2026-11-30",
+            "adults": 2
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    }
+  ]
+}

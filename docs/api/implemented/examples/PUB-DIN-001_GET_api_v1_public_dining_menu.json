@@ -1,0 +1,59 @@
+{
+  "endpointId": "PUB-DIN-001",
+  "method": "GET",
+  "path": "/api/v1/public/dining/menu",
+  "name": "Get Public Dining Menu",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/dining/menu",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=60",
+        "Vary": "Host, Accept-Encoding, Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "512",
+        "X-Request-ID": "req_5fdacff4bd1a4311",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": [
+        {
+          "id": "1e35036c-0045-4bfa-8d4e-48619c549255",
+          "name": "Coastal Entrees",
+          "slug": "coastal-entrees",
+          "description": "Fresh seafood caught daily by local Lamu fishermen.",
+          "items": [
+            {
+              "id": "02e56424-24c8-4fa8-a12c-7a3a5ff04c1e",
+              "name": "Swahili Coconut Snapper",
+              "slug": "swahili-coconut-snapper",
+              "description": "Wild snapper simmered in spiced tamarind and coconut cream.",
+              "priceMinor": 240000,
+              "currency": "KES",
+              "station": "kitchen",
+              "dietaryTags": [
+                "pescatarian",
+                "gluten_free"
+              ],
+              "allergens": [],
+              "imageUrl": "",
+              "isAvailable": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "errors": []
+}

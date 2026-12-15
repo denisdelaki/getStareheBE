@@ -1,0 +1,52 @@
+{
+  "endpointId": "PUB-EXP-002",
+  "method": "GET",
+  "path": "/api/v1/public/experiences/{slug}",
+  "name": "Get Public Experience Detail",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/experiences/sunset-dhow-cruise",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "ETag": "\"1\"",
+        "Cache-Control": "public, max-age=300",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "443",
+        "X-Request-ID": "req_210dbdc530774a7c",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "id": "4e6c5382-35b8-42ed-b0d4-f39d92a5b732",
+        "slug": "sunset-dhow-cruise",
+        "title": "Sunset Dhow Cruise",
+        "category": "cruise",
+        "tag": "",
+        "headline": "Traditional wooden dhow cruise into the Indian Ocean sunset.",
+        "description": "Sail along the coast with Swahili cocktails and fresh canapes.",
+        "fullDescription": "",
+        "duration": "2.5 hours",
+        "priceKes": 7500,
+        "priceDisplay": "KES 7,500",
+        "imageUrl": "",
+        "imageAlt": "",
+        "inclusions": [],
+        "schedule": "",
+        "location": ""
+      }
+    }
+  },
+  "errors": []
+}

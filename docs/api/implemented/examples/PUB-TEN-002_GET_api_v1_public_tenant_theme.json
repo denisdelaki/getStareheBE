@@ -1,0 +1,49 @@
+{
+  "endpointId": "PUB-TEN-002",
+  "method": "GET",
+  "path": "/api/v1/public/tenant/theme",
+  "name": "Get Public Tenant Theme",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/tenant/theme",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=3600",
+        "Vary": "Host, Accept-Encoding, Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "352",
+        "X-Request-ID": "req_3c06fb8061824bad",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "primaryColor": "#1b4d3e",
+        "accentColor": "#c5a059",
+        "backgroundColor": "#fcfbf7",
+        "surfaceColor": "#ffffff",
+        "textColor": "#1a1a1a",
+        "fontFamily": "Inter, sans-serif",
+        "headingFontFamily": "Playfair Display, serif",
+        "cssVariables": {
+          "--color-primary": "#1b4d3e",
+          "--color-accent": "#c5a059",
+          "--color-bg": "#fcfbf7",
+          "--color-surface": "#ffffff",
+          "--color-text": "#1a1a1a"
+        }
+      }
+    }
+  },
+  "errors": []
+}

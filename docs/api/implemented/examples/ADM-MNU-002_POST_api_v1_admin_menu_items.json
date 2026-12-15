@@ -1,0 +1,31 @@
+{
+  "endpointId": "ADM-MNU-002",
+  "method": "POST",
+  "path": "/api/v1/admin/menu/items",
+  "name": "Create Dish Menu Item",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/menu/items",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "name": "Grilled Lobster Thermidor",
+        "categoryId": "1e35036c-0045-4bfa-8d4e-48619c549255",
+        "priceMinor": 380000,
+        "station": "grill",
+        "dietaryTags": [
+          "pescatarian"
+        ],
+        "isAvailable": true
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

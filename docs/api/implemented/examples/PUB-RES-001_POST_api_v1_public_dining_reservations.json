@@ -1,0 +1,30 @@
+{
+  "endpointId": "PUB-RES-001",
+  "method": "POST",
+  "path": "/api/v1/public/dining/reservations",
+  "name": "Book Public Dining Table Reservation",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/dining/reservations",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "customerName": "Fatuma Ali",
+        "customerEmail": "fatuma.ali@example.com",
+        "customerPhone": "+254733445566",
+        "reservationDate": "2026-11-27",
+        "slot": "dinner_1900",
+        "partySize": 4,
+        "seatingArea": "Ocean Terrace"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

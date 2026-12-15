@@ -1,4 +1,5 @@
 .PHONY: help up down logs build test lint typecheck format migrate schema schema-diff check-deploy
+.PHONY: help up down logs build test lint typecheck format migrate runserver seed schema schema-diff check-deploy
 
 UV ?= uv
 PYTHON ?= $(UV) run python
@@ -8,6 +9,8 @@ help:
 	@echo "getStarehe Backend Developer CLI"
 	@echo "  make up           Start all local containers via docker-compose"
 	@echo "  make down         Stop containers"
+	@echo "  make runserver    Run local development server on 127.0.0.1:8000"
+	@echo "  make seed         Seed database with demo data"
 	@echo "  make test         Run pytest test suite"
 	@echo "  make lint         Run Ruff linter"
 	@echo "  make format       Format code with Ruff"
@@ -16,6 +19,12 @@ help:
 	@echo "  make schema       Export OpenAPI 3.1 schema to schema.yaml"
 	@echo "  make schema-diff  Diff schema against tools/openapi specifications"
 	@echo "  make check-deploy Run Django deployment check"
+
+runserver:
+	USE_SQLITE=1 $(UV) run --no-sync python backend/manage.py runserver 127.0.0.1:8000
+
+seed:
+	USE_SQLITE=1 $(UV) run --no-sync python backend/manage.py seed_demo
 
 up:
 	docker compose up -d
@@ -55,3 +64,9 @@ schema-diff:
 
 check-deploy:
 	DJANGO_SETTINGS_MODULE=config.settings.prod $(MANAGE) check --deploy
+
+api-docs:
+	$(MANAGE) spectacular --file schema.yaml
+	cp schema.yaml docs/api/implemented/openapi.snapshot.yaml
+	PYTHONPATH=backend $(PYTHON) tools/scripts/generate_docs_artifacts.py
+

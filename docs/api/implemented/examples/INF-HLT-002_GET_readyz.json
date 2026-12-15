@@ -1,0 +1,67 @@
+{
+  "endpointId": "INF-HLT-002",
+  "method": "GET",
+  "path": "/readyz",
+  "name": "Readiness Probe",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/readyz",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "18",
+        "X-Request-ID": "req_84ce272f1306425c",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "status": "ready"
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "authenticated_details",
+      "call": {
+        "request": {
+          "method": "GET",
+          "path": "/readyz",
+          "host": "hotela.getstarehe.com",
+          "headers": {
+            "HTTP_X_HEALTH_SECRET": "test-health-secret"
+          },
+          "body": null
+        },
+        "response": {
+          "statusCode": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Vary": "Accept, origin",
+            "Allow": "GET, HEAD, OPTIONS",
+            "X-Frame-Options": "DENY",
+            "Content-Length": "18",
+            "X-Request-ID": "req_8276c01e7b4d40e6",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "status": "ready"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "endpointId": "PUB-CAT-001",
+  "method": "GET",
+  "path": "/api/v1/public/rooms",
+  "name": "List Public Rooms Catalog",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/rooms",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=120",
+        "Vary": "Host, Accept-Encoding, Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "501",
+        "X-Request-ID": "req_67a0420b1a204d59",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "items": [
+          {
+            "id": "0bdc4f03-e641-42c6-8ea5-be1ef881d59f",
+            "name": "Deluxe Ocean Suite",
+            "slug": "deluxe-ocean-suite",
+            "description": "Panoramic view of the Indian Ocean with private plunge pool.",
+            "baseOccupancy": 2,
+            "maxOccupancy": 3,
+            "basePriceMinor": 2500000,
+            "currency": "KES",
+            "priceDisplay": "KES 25,000/night",
+            "amenities": [
+              "Ocean View",
+              "Private Pool",
+              "High-Speed WiFi",
+              "Espresso Machine"
+            ],
+            "images": [
+              "https://images.getstarehe.com/deluxe-ocean-suite-1.jpg"
+            ],
+            "isPublished": true
+          }
+        ],
+        "nextCursor": null,
+        "hasMore": false
+      }
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,77 @@
+{
+  "endpointId": "MBR-NTF-002",
+  "method": "PATCH",
+  "path": "/api/v1/member/notifications/{notification_id}/read",
+  "name": "Mark Member Notification As Read",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/member/notifications/6bd2fbf5-4a62-46da-9a3a-8efc76cf111e/read",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": "Cookie realm=\"starehe\"",
+        "Vary": "Accept, origin",
+        "Allow": "PATCH, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "130",
+        "X-Request-ID": "req_dd296a54202544e9",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "error": {
+          "code": "NOT_AUTHENTICATED",
+          "message": "Invalid or expired member session.",
+          "fields": [],
+          "traceId": "req_dd296a54202544e9"
+        }
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "notification_not_found",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/member/notifications/bd0430bf-7d1b-4293-af27-15592c986d3e/read",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": null
+        },
+        "response": {
+          "statusCode": 401,
+          "headers": {
+            "Content-Type": "application/json",
+            "WWW-Authenticate": "Cookie realm=\"starehe\"",
+            "Vary": "Accept, origin",
+            "Allow": "PATCH, OPTIONS",
+            "X-Frame-Options": "DENY",
+            "Content-Length": "130",
+            "X-Request-ID": "req_1f75a53aa25747f4",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "error": {
+              "code": "NOT_AUTHENTICATED",
+              "message": "Invalid or expired member session.",
+              "fields": [],
+              "traceId": "req_1f75a53aa25747f4"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

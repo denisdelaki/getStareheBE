@@ -1,0 +1,96 @@
+{
+  "endpointId": "MEM-PRF-002",
+  "method": "PATCH",
+  "path": "/api/v1/member/profile",
+  "name": "Update Member Profile & Preferences",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/member/profile",
+      "host": "hotela.getstarehe.com",
+      "headers": {
+        "HTTP_IF_MATCH": "\"1\""
+      },
+      "body": {
+        "firstName": "Wanjiku",
+        "lastName": "Kamau",
+        "preferences": {
+          "pillow": "hypoallergenic",
+          "dietary": [
+            "vegetarian",
+            "dairy_free"
+          ],
+          "roomLocation": "high_floor"
+        }
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": [
+    {
+      "caseName": "missing_if_match",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/member/profile",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": {
+            "firstName": "Wanjiku"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    },
+    {
+      "caseName": "precondition_mismatch",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/member/profile",
+          "host": "hotela.getstarehe.com",
+          "headers": {
+            "HTTP_IF_MATCH": "\"mismatched-etag\""
+          },
+          "body": {
+            "firstName": "Wanjiku"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    },
+    {
+      "caseName": "unknown_preference_key",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/member/profile",
+          "host": "hotela.getstarehe.com",
+          "headers": {
+            "HTTP_IF_MATCH": "\"1\""
+          },
+          "body": {
+            "preferences": {
+              "unsupportedKey": "hostile"
+            }
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    }
+  ]
+}

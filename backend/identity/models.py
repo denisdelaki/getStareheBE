@@ -103,6 +103,10 @@ STAFF_ROLE_PERMISSIONS: dict[str, set[str]] = {
         "services.read",
         "services:write",
         "services.write",
+        "staff:read",
+        "staff.read",
+        "staff:write",
+        "staff.write",
         "files:upload",
         "files.upload",
     },
@@ -135,6 +139,10 @@ STAFF_ROLE_PERMISSIONS: dict[str, set[str]] = {
         "services.read",
         "services:write",
         "services.write",
+        "staff:read",
+        "staff.read",
+        "staff:write",
+        "staff.write",
         "files:upload",
         "files.upload",
     },
@@ -153,6 +161,28 @@ STAFF_ROLE_PERMISSIONS: dict[str, set[str]] = {
         "reservations.read",
         "services:read",
         "services.read",
+    },
+    "reception": {
+        "rooms:read",
+        "rooms:write",
+        "bookings:read",
+        "bookings:write",
+        "reservations:read",
+        "reservations:write",
+        "services:read",
+    },
+    "kitchen": {
+        "orders:read",
+        "orders:write",
+        "tables:read",
+    },
+    "housekeeping": {
+        "rooms:read",
+        "rooms:write",
+    },
+    "finance": {
+        "bookings:read",
+        "orders:read",
     },
 }
 
@@ -192,6 +222,8 @@ class User(AbstractBaseUser, PermissionsMixin, ConcurrentUpdateMixin):
     is_staff = models.BooleanField(default=False)
     is_email_verified = models.BooleanField(default=False)
     is_phone_verified = models.BooleanField(default=False)
+    must_change_password = models.BooleanField(default=False)
+    temp_password_expires_at = models.DateTimeField(null=True, blank=True)
     mfa_enabled = models.BooleanField(default=False)
     mfa_secret = models.CharField(max_length=128, blank=True, null=True)
 

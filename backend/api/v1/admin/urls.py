@@ -16,6 +16,8 @@ from api.v1.admin.views import (
     AdminServicePublishView,
     AdminServicesListView,
     AdminSignedUploadView,
+    AdminStaffListCreateView,
+    AdminStaffResetPasswordView,
     AdminTableReservationsView,
     AdminTableStatusUpdateView,
     AdminTablesView,
@@ -73,5 +75,12 @@ urlpatterns = [
         "kitchen/orders/<uuid:id>/status",
         AdminKitchenOrderStatusUpdateView.as_view(),
         name="admin-kitchen-order-status-update",
+    ),
+    # Tenant staff directory, creation, and password reset (ADM-STF-001..003)
+    path("staff", AdminStaffListCreateView.as_view(), name="admin-staff-list-create"),
+    path(
+        "staff/<uuid:employee_id>/reset-password",
+        AdminStaffResetPasswordView.as_view(),
+        name="admin-staff-reset-password",
     ),
 ]

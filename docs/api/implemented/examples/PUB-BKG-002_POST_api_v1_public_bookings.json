@@ -1,0 +1,33 @@
+{
+  "endpointId": "PUB-BKG-002",
+  "method": "POST",
+  "path": "/api/v1/public/bookings",
+  "name": "Create Public Booking (15m Hold)",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/bookings",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "roomSlug": "deluxe-ocean-suite",
+        "checkIn": "2026-12-05",
+        "checkOut": "2026-12-07",
+        "adults": 2,
+        "children": 0,
+        "guestFirstName": "Zahra",
+        "guestLastName": "Hassan",
+        "guestEmail": "zahra.hassan@example.com",
+        "guestPhone": "+254712345678",
+        "specialRequests": "Upper floor if possible"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

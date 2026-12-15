@@ -3,6 +3,7 @@
 import secrets
 from typing import Literal
 
+from django.conf import settings
 from django.http import HttpResponse
 
 COOKIE_NAMES = {
@@ -41,13 +42,21 @@ def set_session_cookie(
 
     samesite: Literal["Lax", "Strict"] = "Strict" if audience == "platform" else "Lax"
 
+    # __Host- prefixed cookies strictly require Secure=True per RFC 6265bis;
+    # browsers silently drop __Host- cookies if Secure is omitted.
+    secure = (
+        True
+        if cookie_name.startswith("__Host-")
+        else bool(getattr(settings, "SESSION_COOKIE_SECURE", True))
+    )
+
     response.set_cookie(
         key=cookie_name,
         value=raw_token,
         max_age=max_age,
         path="/",
         domain=None,  # Strictly NO domain attribute
-        secure=True,  # Mandatory for __Host- prefix
+        secure=secure,  # Mandatory for __Host- prefix
         httponly=True,  # Inaccessible to JS
         samesite=samesite,
     )
@@ -74,13 +83,14 @@ def set_csrf_cookie(response: HttpResponse, csrf_token: str) -> None:
     Sets double-submit CSRF token readable by client JavaScript (HttpOnly=False).
     Angular HttpClient automatically reads XSRF-TOKEN and sends X-XSRF-TOKEN header.
     """
+    secure = bool(getattr(settings, "CSRF_COOKIE_SECURE", True))
     response.set_cookie(
         key=CSRF_COOKIE_NAME,
         value=csrf_token,
         max_age=DEFAULT_ABSOLUTE_TIMEOUT_SECONDS,
         path="/",
         domain=None,
-        secure=True,
+        secure=secure,
         httponly=False,  # Readable by JS for double-submit header
         samesite="Lax",
     )

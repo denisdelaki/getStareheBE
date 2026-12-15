@@ -1,0 +1,68 @@
+{
+  "endpointId": "PLT-TEN-003",
+  "method": "PATCH",
+  "path": "/api/v1/platform/tenants/{tenant_id}/status",
+  "name": "Update Tenant Lifecycle Status (Suspend/Activate)",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/platform/tenants/a5d749b0-8cae-45f2-89db-59c9ee71b10c/status",
+      "host": "hotela.getstarehe.com",
+      "headers": {
+        "HTTP_IF_MATCH": "\"1\""
+      },
+      "body": {
+        "status": "suspended",
+        "reason": "Billing collection delinquency exceeding 60-day grace period"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": [
+    {
+      "caseName": "missing_if_match",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/platform/tenants/a5d749b0-8cae-45f2-89db-59c9ee71b10c/status",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": {
+            "status": "suspended",
+            "reason": "Billing delinquency"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    },
+    {
+      "caseName": "invalid_transition",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/platform/tenants/a5d749b0-8cae-45f2-89db-59c9ee71b10c/status",
+          "host": "hotela.getstarehe.com",
+          "headers": {
+            "HTTP_IF_MATCH": "\"1\""
+          },
+          "body": {
+            "status": "archived",
+            "reason": "Invalid status transition test"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    }
+  ]
+}

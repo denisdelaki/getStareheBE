@@ -1,0 +1,30 @@
+{
+  "endpointId": "ADM-RES-002",
+  "method": "POST",
+  "path": "/api/v1/admin/reservations",
+  "name": "Create Staff Table Reservation",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/reservations",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "customerName": "Ken Ochieng",
+        "customerEmail": "ken.ochieng@example.com",
+        "customerPhone": "+254722111222",
+        "reservationDate": "2026-11-28",
+        "slot": "dinner_1900",
+        "partySize": 2,
+        "tableId": "80b57ab8-8d55-4698-8913-659f61ab9575"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

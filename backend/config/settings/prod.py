@@ -15,6 +15,14 @@ X_FRAME_OPTIONS = "DENY"
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+TENANT_ID_ROUTING_ENABLED = False
+TENANT_DEV_DOMAIN_ENABLED = False
+ALLOW_DEV_ORIGIN_TENANT_FALLBACK = False
+SHARED_TENANT_HOSTS = []
+PLATFORM_HOSTS_ALLOWLIST = env.list(  # noqa: F405
+    "PLATFORM_HOSTS_ALLOWLIST",
+    default=["platform.getstarehe.com"],
+)
 
 # Disable Django Admin in production to avoid tenant bypass
 ADMIN_ENABLED = False

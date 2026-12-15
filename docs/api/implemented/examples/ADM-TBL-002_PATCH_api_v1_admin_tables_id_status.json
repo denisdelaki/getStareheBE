@@ -1,0 +1,45 @@
+{
+  "endpointId": "ADM-TBL-002",
+  "method": "PATCH",
+  "path": "/api/v1/admin/tables/{id}/status",
+  "name": "Update Table Seating Status",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/tables/80b57ab8-8d55-4698-8913-659f61ab9575/status",
+      "host": "hotela.getstarehe.com",
+      "headers": {
+        "HTTP_IF_MATCH": "\"1\""
+      },
+      "body": {
+        "status": "occupied"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": [
+    {
+      "caseName": "missing_if_match",
+      "call": {
+        "request": {
+          "method": "PATCH",
+          "path": "/api/v1/admin/tables/80b57ab8-8d55-4698-8913-659f61ab9575/status",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": {
+            "status": "occupied"
+          }
+        },
+        "response": {
+          "error": "You may not set both `format` and `content_type`.",
+          "statusCode": 500
+        }
+      }
+    }
+  ]
+}

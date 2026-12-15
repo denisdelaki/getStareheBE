@@ -1,0 +1,98 @@
+{
+  "endpointId": "PUB-BKG-003",
+  "method": "GET",
+  "path": "/api/v1/public/bookings/{reference}",
+  "name": "Get Public Booking Detail",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/bookings/SH-2026-0482",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "ETag": "\"1\"",
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "614",
+        "X-Request-ID": "req_e0d0e15ae84042c0",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "reference": "SH-2026-0482",
+        "accessToken": "tok-bkg-0482-demo",
+        "status": "confirmed",
+        "roomTitle": "Deluxe Ocean Suite",
+        "roomSlug": "deluxe-ocean-suite",
+        "checkIn": "2026-11-24",
+        "checkOut": "2026-11-27",
+        "datesDisplay": "24 Nov 2026 \u2013 27 Nov 2026",
+        "nights": 3,
+        "guests": {
+          "adults": 2,
+          "children": 0,
+          "display": "2 adults"
+        },
+        "pricing": {
+          "nightlyRateMinor": 2500000,
+          "nights": 3,
+          "roomTotalMinor": 7500000,
+          "addOnsTotalMinor": 0,
+          "taxMinor": 0,
+          "totalAmountMinor": 7500000,
+          "currency": "KES",
+          "displayTotal": "KES 75,000"
+        },
+        "calendarInviteUrl": "/api/v1/public/bookings/SH-2026-0482/calendar.ics",
+        "createdAt": "2026-11-25T13:21:03.753010Z",
+        "version": 1
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "booking_not_found",
+      "call": {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/public/bookings/SH-9999-9999",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": null
+        },
+        "response": {
+          "statusCode": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Vary": "Accept, origin",
+            "Allow": "GET, HEAD, OPTIONS",
+            "X-Frame-Options": "DENY",
+            "Content-Length": "136",
+            "X-Request-ID": "req_161d79d2a5924b22",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "error": {
+              "code": "NOT_FOUND",
+              "message": "Booking with reference 'SH-9999-9999' not found.",
+              "fields": [],
+              "traceId": "req_161d79d2a5924b22"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

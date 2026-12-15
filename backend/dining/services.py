@@ -5,6 +5,7 @@ from typing import Any, cast
 from uuid import UUID
 
 from django.db import transaction
+from django.utils.text import slugify
 
 from core.audit.services import record_audit_event
 from core.errors.catalog import (
@@ -254,13 +255,29 @@ def create_menu_item(
 ) -> MenuItem:
     """ADM-MNU-002: Adds a new culinary dish to tenant menu catalog."""
     with transaction.atomic():
+        category_id = data.get("category_id")
+        if not category_id:
+            cat_name = str(data.get("category", "")).strip() or "General"
+            cat_slug = slugify(cat_name) or "general"
+            category, _ = MenuCategory.objects.get_or_create(
+                tenant_id=tenant_id,
+                slug=cat_slug,
+                defaults={"name": cat_name, "is_active": True},
+            )
+            category_id = category.id
+
+        raw_slug = str(data.get("slug") or "").strip()
+        slug = raw_slug or slugify(str(data["name"])) or f"dish-{secrets.token_hex(4)}"
+        if MenuItem.objects.filter(tenant_id=tenant_id, slug=slug).exists():
+            slug = f"{slug}-{secrets.token_hex(3)}"
+
         item = cast(
             MenuItem,
             MenuItem.objects.create(
                 tenant_id=tenant_id,
-                category_id=data["category_id"],
+                category_id=category_id,
                 name=data["name"],
-                slug=data["slug"],
+                slug=slug,
                 description=data.get("description", ""),
                 price_minor=data["price_minor"],
                 currency=data.get("currency", "KES"),

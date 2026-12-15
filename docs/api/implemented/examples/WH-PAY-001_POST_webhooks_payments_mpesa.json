@@ -1,0 +1,47 @@
+{
+  "endpointId": "WH-PAY-001",
+  "method": "POST",
+  "path": "/webhooks/payments/mpesa",
+  "name": "M-Pesa Daraja STK Push Callback",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/webhooks/payments/mpesa",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "Body": {
+          "stkCallback": {
+            "MerchantRequestID": "29115-34620561-1",
+            "CheckoutRequestID": "ws_CO_25112026_demo",
+            "ResultCode": 0,
+            "ResultDesc": "The service request is processed successfully.",
+            "CallbackMetadata": {
+              "Item": [
+                {
+                  "Name": "Amount",
+                  "Value": 2784.0
+                },
+                {
+                  "Name": "MpesaReceiptNumber",
+                  "Value": "NLJ7RT61SV"
+                },
+                {
+                  "Name": "PhoneNumber",
+                  "Value": 254700000000
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

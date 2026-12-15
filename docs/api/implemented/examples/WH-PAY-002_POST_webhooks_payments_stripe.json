@@ -1,0 +1,31 @@
+{
+  "endpointId": "WH-PAY-002",
+  "method": "POST",
+  "path": "/webhooks/payments/stripe",
+  "name": "Stripe Event Webhook",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/webhooks/payments/stripe",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "id": "evt_test_123456",
+        "type": "payment_intent.succeeded",
+        "data": {
+          "object": {
+            "id": "pi_test_stripe_intent_999",
+            "amount": 7500000
+          }
+        }
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

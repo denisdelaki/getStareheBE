@@ -1,0 +1,26 @@
+{
+  "endpointId": "ADM-UPL-001",
+  "method": "POST",
+  "path": "/api/v1/admin/files/signed-upload",
+  "name": "Request Staff Presigned S3 Upload URL",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/files/signed-upload",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "fileName": "menu-hero.jpg",
+        "contentType": "image/jpeg",
+        "folder": "menu-assets"
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

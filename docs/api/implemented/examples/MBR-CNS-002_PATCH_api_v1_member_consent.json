@@ -1,0 +1,26 @@
+{
+  "endpointId": "MBR-CNS-002",
+  "method": "PATCH",
+  "path": "/api/v1/member/consent",
+  "name": "Update Member Privacy Consent",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/member/consent",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": {
+        "marketingEmail": true,
+        "marketingSms": true,
+        "thirdPartyAnalytics": false
+      }
+    },
+    "response": {
+      "error": "You may not set both `format` and `content_type`.",
+      "statusCode": 500
+    }
+  },
+  "errors": []
+}

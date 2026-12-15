@@ -3,7 +3,7 @@
 **System**: `getStarehe` Hospitality SaaS Backend (Modular Monolith)  
 **Author**: Senior Django/PostgreSQL Engineer  
 **Status**: Pending User Confirmation (Phase 0 Review Gate)  
-**Target Root**: `/Users/kipyegondenis/Documents/personalProjects/getStareheBE`
+**Target Root**: `<repo-root>/getStareheBE`
 
 ---
 
@@ -294,7 +294,7 @@ flowchart TD
 ## 6. Open Questions for User Approval
 
 1. **Workspace & Repo Structure**:
-   * Current working directory is `/Users/kipyegondenis/Documents/personalProjects/getStareheBE` (an empty folder), while the Angular apps and discovery docs are in `/Users/kipyegondenis/Documents/personalProjects/getStarehe`.
+   * Current working directory is `<repo-root>/getStareheBE` (an empty folder), while the Angular apps and discovery docs are in `../getStarehe`.
    * *Question*: Should we initialize `getStareheBE` as the standalone backend repository (with root containing `backend/` or directly hosting `config/`, `core/`, etc.), or do you want the backend placed inside `../getStarehe/backend/`? (We recommend organizing directly in `getStareheBE` with `tools/openapi` and contracts referenced or synchronized).
 2. **Payments Model Selection (D5)**:
    * Do you want the thin vertical slice foundation configured with:

@@ -1,0 +1,100 @@
+{
+  "endpointId": "PUB-TEN-001",
+  "method": "GET",
+  "path": "/api/v1/public/tenant/config",
+  "name": "Get Public Tenant Config",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/tenant/config",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=300",
+        "Vary": "Host, Accept-Encoding, Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "683",
+        "X-Request-ID": "req_a1d4f145d58c4393",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "id": "3e1f557c-7c73-447e-b44a-bb4f173c59dc",
+        "name": "Serena Mountain Lodge",
+        "slug": "serena-mountain",
+        "businessType": "hotel",
+        "status": "active",
+        "subdomain": "hotela.getstarehe.com",
+        "capabilities": [
+          "lodging",
+          "dining",
+          "experiences",
+          "loyalty",
+          "favorites",
+          "tableReservations",
+          "qrTableOrdering"
+        ],
+        "fulfillment": {
+          "dineIn": true,
+          "roomService": true,
+          "takeaway": false,
+          "delivery": false
+        },
+        "branding": {
+          "logoUrl": "",
+          "faviconUrl": "",
+          "heroTitle": "Serena Mountain Sanctuary",
+          "heroSubtitle": "Untamed luxury at the foot of Mount Kenya",
+          "primaryColor": "#1b4d3e",
+          "accentColor": "#c5a059"
+        },
+        "contact": {
+          "email": "concierge@serenamountain.com",
+          "phone": "+254700000001",
+          "address": "Nanyuki, Mount Kenya National Park"
+        }
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "tenant_not_found",
+      "call": {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/public/tenant/config",
+          "host": "nonexistent.getstarehe.com",
+          "headers": {},
+          "body": null
+        },
+        "response": {
+          "statusCode": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "X-Request-ID": "req_4644c013ab3640ef",
+            "Vary": "origin",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "error": {
+              "code": "NOT_FOUND",
+              "message": "Unknown tenant domain: 'nonexistent.getstarehe.com'."
+            }
+          }
+        }
+      }
+    }
+  ]
+}

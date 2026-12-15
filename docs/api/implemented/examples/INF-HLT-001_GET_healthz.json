@@ -1,0 +1,36 @@
+{
+  "endpointId": "INF-HLT-001",
+  "method": "GET",
+  "path": "/healthz",
+  "name": "Liveness Probe",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/healthz",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "35",
+        "X-Request-ID": "req_01b0997db21546e4",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "status": "alive",
+        "timestamp": "ok"
+      }
+    }
+  },
+  "errors": []
+}

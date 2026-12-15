@@ -3,6 +3,7 @@
 from django.urls import path
 
 from identity.views import (
+    AdminChangePasswordView,
     AdminLoginView,
     AdminLogoutView,
     AdminRefreshView,
@@ -36,6 +37,11 @@ urlpatterns = [
     path("admin/logout", AdminLogoutView.as_view(), name="auth-admin-logout"),
     path("admin/session", AdminSessionView.as_view(), name="auth-admin-session"),
     path("admin/refresh", AdminRefreshView.as_view(), name="auth-admin-refresh"),
+    path(
+        "admin/change-password",
+        AdminChangePasswordView.as_view(),
+        name="auth-admin-change-password",
+    ),
     path("admin/mfa", StubAuthView.as_view(), name="auth-admin-mfa"),
     # Platform Authentication (AUTH-PLT-001..005)
     path("platform/login", PlatformLoginView.as_view(), name="auth-platform-login"),

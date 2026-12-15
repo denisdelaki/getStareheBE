@@ -13,8 +13,8 @@ logger = logging.getLogger("starehe.files")
 def _get_s3_client() -> Any:
     """Initializes a boto3 S3 client with configured endpoint and credentials."""
     endpoint_url = getattr(settings, "AWS_S3_ENDPOINT_URL", None)
-    access_key = getattr(settings, "AWS_ACCESS_KEY_ID", "minioadmin")
-    secret_key = getattr(settings, "AWS_SECRET_ACCESS_KEY", "minioadmin")
+    access_key = getattr(settings, "AWS_ACCESS_KEY_ID", "")
+    secret_key = getattr(settings, "AWS_SECRET_ACCESS_KEY", "")
 
     return boto3.client(
         "s3",

@@ -1,0 +1,76 @@
+{
+  "endpointId": "PUB-PAY-002",
+  "method": "GET",
+  "path": "/api/v1/public/payments/{paymentId}/status",
+  "name": "Poll Payment Transaction Status",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/payments/f3817c40-07b3-4f7e-a7f7-6d67ad7a3cf9/status",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Vary": "Accept, origin",
+        "Allow": "GET, HEAD, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "177",
+        "X-Request-ID": "req_3726a0230a104a0f",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": {
+        "paymentId": "f3817c40-07b3-4f7e-a7f7-6d67ad7a3cf9",
+        "reference": "PAY-2026-0001",
+        "status": "succeeded",
+        "amountMinor": 278400,
+        "currency": "KES",
+        "isCompleted": true,
+        "failureReason": ""
+      }
+    }
+  },
+  "errors": [
+    {
+      "caseName": "payment_not_found",
+      "call": {
+        "request": {
+          "method": "GET",
+          "path": "/api/v1/public/payments/b1542872-5393-422e-81b9-4f42140f1410/status",
+          "host": "hotela.getstarehe.com",
+          "headers": {},
+          "body": null
+        },
+        "response": {
+          "statusCode": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Vary": "Accept, origin",
+            "Allow": "GET, HEAD, OPTIONS",
+            "X-Frame-Options": "DENY",
+            "Content-Length": "145",
+            "X-Request-ID": "req_59b833eb8dfc4da3",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          },
+          "body": {
+            "error": {
+              "code": "NOT_FOUND",
+              "message": "Payment 'b1542872-5393-422e-81b9-4f42140f1410' not found.",
+              "fields": [],
+              "traceId": "req_59b833eb8dfc4da3"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "endpointId": "AUTH-PLT-002",
+  "method": "POST",
+  "path": "/auth/platform/logout",
+  "name": "Platform Admin Logout",
+  "capturedAt": "2026-11-25 13:21:02 UTC",
+  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "success": {
+    "request": {
+      "method": "POST",
+      "path": "/auth/platform/logout",
+      "host": "hotela.getstarehe.com",
+      "headers": {},
+      "body": null
+    },
+    "response": {
+      "statusCode": 204,
+      "headers": {
+        "Vary": "Accept, origin",
+        "Allow": "POST, OPTIONS",
+        "X-Frame-Options": "DENY",
+        "Content-Length": "0",
+        "X-Request-ID": "req_0f428cff80c040ab",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      },
+      "body": null
+    }
+  },
+  "errors": []
+}

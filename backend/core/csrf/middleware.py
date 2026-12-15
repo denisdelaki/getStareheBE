@@ -33,15 +33,20 @@ class DynamicTenantCsrfMiddleware:
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]):
         self.get_response = get_response
-        self.platform_hosts = getattr(
-            settings, "PLATFORM_HOSTS_ALLOWLIST", ["platform.getstarehe.com", "localhost"]
+
+    def _get_platform_hosts(self) -> set[str]:
+        hosts = getattr(
+            settings,
+            "PLATFORM_HOSTS_ALLOWLIST",
+            ["platform.getstarehe.com", "localhost", "127.0.0.1"],
         )
+        return {str(host).strip().lower() for host in hosts}
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         if request.method in SAFE_METHODS:
             return self.get_response(request)
 
-        # Skip exempt endpoints (health probes, public login/register, inbound webhooks)
+        # Skip exempt endpoints (health probes, inbound webhooks)
         path = request.path_info
         if path in EXEMPT_PATHS or path.startswith("/webhooks/"):
             return self.get_response(request)
@@ -51,7 +56,12 @@ class DynamicTenantCsrfMiddleware:
         csrf_cookie = request.COOKIES.get(CSRF_COOKIE_NAME)
 
         if not csrf_header or not csrf_cookie:
-            logger.warning("CSRF failed: missing header or cookie for %s", path)
+            logger.warning(
+                "CSRF failed: missing header or cookie for %s (has_header=%s, has_cookie=%s)",
+                path,
+                bool(csrf_header),
+                bool(csrf_cookie),
+            )
             return self._csrf_failed("CSRF token missing from header or cookie.")
 
         if not hmac.compare_digest(csrf_header, csrf_cookie):
@@ -62,16 +72,27 @@ class DynamicTenantCsrfMiddleware:
         origin = request.headers.get("Origin") or request.headers.get("Referer")
         if origin:
             parsed_origin = urlparse(origin)
-            origin_host = parsed_origin.hostname or ""
+            origin_host = (parsed_origin.hostname or "").lower()
 
             # Check if request is targeting platform namespace
             if path.startswith("/api/v1/platform/") or path.startswith("/auth/platform/"):
-                if origin_host not in self.platform_hosts:
+                if origin_host not in self._get_platform_hosts():
                     logger.warning("CSRF failed: untrusted platform origin %s", origin_host)
                     return self._csrf_failed(f"Untrusted platform origin: {origin_host}")
             else:
-                # Validate against active tenant's registered domains
+                # Validate against active tenant's registered domains (or shared dev host)
                 tenant_id = getattr(request, "tenant_id", None)
+                shared_hosts = {
+                    str(h).strip().lower()
+                    for h in getattr(settings, "SHARED_TENANT_HOSTS", ["localhost", "127.0.0.1"])
+                }
+                if (
+                    getattr(settings, "TENANT_ID_ROUTING_ENABLED", False)
+                    and tenant_id
+                    and origin_host in shared_hosts
+                ):
+                    return self.get_response(request)
+
                 validator = get_tenant_origin_validator()
                 if validator:
                     if not validator(origin_host, tenant_id):
