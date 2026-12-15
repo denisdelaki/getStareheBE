@@ -2,11 +2,15 @@
 
 import re
 from datetime import date, timedelta
+from io import BytesIO
 from typing import Any
 from uuid import uuid4
 
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.exceptions import ParseError
+from rest_framework.parsers import JSONParser
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -655,10 +659,19 @@ class AdminTableReservationsView(APIView):
         return res
 
 
+class ServiceCreateJSONParser(JSONParser):
+    def parse(self, stream: Any, media_type: str | None = None, parser_context: Any = None) -> Any:
+        body = stream.read(settings.DATA_UPLOAD_MAX_MEMORY_SIZE + 1)
+        if len(body) > settings.DATA_UPLOAD_MAX_MEMORY_SIZE:
+            raise ParseError("Service request is too large.")
+        return super().parse(BytesIO(body), media_type, parser_context)
+
+
 class AdminServicesListView(APIView):
     """ADM-SRV-001 & ADM-SRV-002: Service / experience offerings catalog for admin staff."""
 
     authentication_classes = [AdminSessionAuthentication]
+    parser_classes = [ServiceCreateJSONParser]
 
     def get_permissions(self) -> list[Any]:
         perms: list[Any] = [
@@ -716,6 +729,30 @@ class AdminServicesListView(APIView):
         out_serializer = AdminServiceListItemSerializer(created)
         response = Response(out_serializer.data, status=status.HTTP_201_CREATED)
         response["ETag"] = created.get_etag()
+        return response
+
+
+class AdminServiceImagesView(APIView):
+    """Retrieve images only for a service belonging to the authenticated tenant."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("experiences"),
+        HasPermission("services:read"),
+    ]
+
+    @extend_schema(summary="Get service images", responses={200: dict})
+    def get(self, request: Request, id: Any) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+        service = get_service_by_id(tenant_id, id)
+        if not service:
+            raise NotFoundError(f"Service '{id}' not found.")
+        response = Response({"images": service.images})
+        response["Cache-Control"] = "private, no-store"
         return response
 
 

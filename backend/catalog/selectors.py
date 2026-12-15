@@ -87,7 +87,7 @@ def list_published_experiences(
     category: str | None = None,
 ) -> QuerySet[Experience]:
     """Retrieves published experiences for the active tenant, optionally filtered by category."""
-    qs = Experience.objects.filter(
+    qs = Experience.objects.defer("images").filter(
         tenant_id=tenant_id,
         is_published=True,
     )
@@ -101,7 +101,7 @@ def get_published_experience_by_slug(
     slug_or_id: str,
 ) -> Experience | None:
     """Retrieves a single published experience by slug (or UUID fallback) for active tenant."""
-    exp = Experience.objects.filter(
+    exp = Experience.objects.defer("images").filter(
         tenant_id=tenant_id,
         slug=slug_or_id,
         is_published=True,
@@ -110,7 +110,7 @@ def get_published_experience_by_slug(
         return cast(Experience, exp)
 
     try:
-        fallback = Experience.objects.filter(
+        fallback = Experience.objects.defer("images").filter(
             tenant_id=tenant_id,
             id=slug_or_id,
             is_published=True,
@@ -125,7 +125,7 @@ def list_admin_services(
     category: str | None = None,
 ) -> QuerySet[Experience]:
     """Retrieves all service / experience offerings (draft and published) for tenant staff."""
-    qs = Experience.objects.filter(tenant_id=tenant_id)
+    qs = Experience.objects.defer("images").filter(tenant_id=tenant_id)
     if category and category.strip().lower() not in ["all services", "all", ""]:
         qs = qs.filter(category__iexact=category.strip())
     return qs.order_by("sort_order", "-created_at")
@@ -136,7 +136,7 @@ def get_service_by_id(
     service_id: UUID | str,
 ) -> Experience | None:
     """Retrieves single service/experience offering by UUID for active tenant."""
-    exp = Experience.objects.filter(
+    exp = Experience.objects.defer("images").filter(
         tenant_id=tenant_id,
         id=service_id,
     ).first()

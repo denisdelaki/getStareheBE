@@ -11,6 +11,8 @@ from rest_framework.views import APIView
 from api.v1.platform.serializers import (
     PlatformAdminPasswordResetRequestSerializer,
     PlatformPlanSerializer,
+    PlatformTenantCapabilitiesResponseSerializer,
+    PlatformTenantCapabilitiesSerializer,
     PlatformTenantCreateRequestSerializer,
     PlatformTenantDetailSerializer,
     PlatformTenantItemSerializer,
@@ -34,7 +36,7 @@ from tenants.selectors import (
     list_platform_plans_queryset,
     list_platform_tenants_queryset,
 )
-from tenants.services import create_tenant, update_tenant_status
+from tenants.services import create_tenant, update_tenant_capabilities, update_tenant_status
 
 
 class PlatformTenantsListView(APIView):
@@ -154,6 +156,31 @@ class PlatformTenantDetailView(APIView):
 
         serializer = PlatformTenantDetailSerializer(tenant)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class PlatformTenantCapabilitiesView(APIView):
+    """Update a tenant's canonical capabilities with an audit reason."""
+
+    authentication_classes = [PlatformSessionAuthentication]
+    permission_classes = [IsAuthenticated, IsAudience("platform"), HasPermission("tenants:write")]
+
+    @extend_schema(
+        summary="Update tenant capabilities",
+        request=PlatformTenantCapabilitiesSerializer,
+        responses={200: PlatformTenantCapabilitiesResponseSerializer},
+    )
+    def patch(self, request: Request, tenant_id: str) -> Response:
+        serializer = PlatformTenantCapabilitiesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        capabilities = update_tenant_capabilities(
+            tenant_id=str(tenant_id),
+            capabilities=data["capabilities"],
+            expected_capabilities=data["expectedCapabilities"],
+            reason=data["reason"],
+            user_id=str(request.user.id),
+        )
+        return Response({"capabilities": capabilities})
 
 
 class PlatformTenantStatusView(APIView):

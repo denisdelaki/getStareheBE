@@ -1,11 +1,13 @@
 """Tests for Curated Experiences & Services (PUB-EXP-001, PUB-EXP-002, ADM-SRV-001..003)."""
 
+import base64
 from typing import cast
 
 import pytest
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 from rest_framework import status
 
+from api.v1.admin.serializers import AdminServiceCreateSerializer
 from catalog.models import Experience
 from core.testing.client import TenantClient
 from identity.models import User
@@ -244,6 +246,92 @@ class TestCuratedExperiences:
             slug="the-starehe-ocean-spa",
         )
         assert created.base_price_minor == 1200000
+
+    def test_service_images_are_stored_and_accessible_only_to_tenant_staff(
+        self,
+        exp_staff_client: TenantClient,
+        exp_public_client: TenantClient,
+        experiences_tenant: Tenant,
+        other_tenant: Tenant,
+    ) -> None:
+        image = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\nimage").decode()
+        result = exp_staff_client.post(
+            "/api/v1/admin/services",
+            data={"name": "Spa", "slug": "spa-images", "images": [image, image]},
+        )
+        assert result.status_code == status.HTTP_201_CREATED
+        service_id = result.json()["id"]
+        service = Experience.unscoped.get(id=service_id, tenant_id=experiences_tenant.id)
+        assert service.images == [image, image]
+        assert "images" not in result.json()
+        assert "images" not in exp_staff_client.get("/api/v1/admin/services").json()[0]
+
+        retrieved = exp_staff_client.get(f"/api/v1/admin/services/{service_id}/images")
+        assert retrieved.status_code == status.HTTP_200_OK
+        assert retrieved.json() == {"images": [image, image]}
+        assert retrieved["Cache-Control"] == "private, no-store"
+        assert (
+            exp_public_client.get(f"/api/v1/admin/services/{service_id}/images").status_code == 401
+        )
+
+        foreign_service = Experience.unscoped.create(
+            tenant_id=other_tenant.id, name="Foreign", slug="foreign", images=[image]
+        )
+        foreign = exp_staff_client.get(f"/api/v1/admin/services/{foreign_service.id}/images")
+        assert foreign.status_code == status.HTTP_404_NOT_FOUND
+
+    @pytest.mark.parametrize(
+        "images",
+        [
+            ["data:image/svg+xml;base64,PHN2Zz4="],
+            ["data:image/png;base64,%%%"],
+            ["data:image/jpeg;base64," + base64.b64encode(b"not a jpeg").decode()],
+            ["data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n").decode()] * 6,
+        ],
+    )
+    def test_invalid_images_rejected(self, images: list[str]) -> None:
+        serializer = AdminServiceCreateSerializer(
+            data={"name": "Spa", "slug": "spa", "images": images}
+        )
+        assert not serializer.is_valid()
+        assert "images" in serializer.errors
+
+    def test_image_size_limit(self) -> None:
+        prefix = b"\x89PNG\r\n\x1a\n"
+        for size, valid in ((10 * 1024 * 1024, True), (10 * 1024 * 1024 + 1, False)):
+            image = "data:image/png;base64," + base64.b64encode(
+                prefix + b"\x00" * (size - len(prefix))
+            ).decode()
+            serializer = AdminServiceCreateSerializer(
+                data={"name": "Spa", "slug": "spa", "images": [image]}
+            )
+            assert serializer.is_valid() is valid
+
+    def test_ten_mib_image_can_be_uploaded(self, exp_staff_client: TenantClient) -> None:
+        prefix = b"\x89PNG\r\n\x1a\n"
+        image = "data:image/png;base64," + base64.b64encode(
+            prefix + b"\x00" * (10 * 1024 * 1024 - len(prefix))
+        ).decode()
+        response = exp_staff_client.post(
+            "/api/v1/admin/services",
+            data={"name": "Spa", "slug": "spa-large", "images": [image]},
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        fetched = exp_staff_client.get(f"/api/v1/admin/services/{response.json()['id']}/images")
+        assert fetched.status_code == status.HTTP_200_OK
+        assert fetched.json()["images"] == [image]
+
+    @override_settings(DATA_UPLOAD_MAX_MEMORY_SIZE=1024)
+    def test_service_request_body_is_bounded(self, exp_staff_client: TenantClient) -> None:
+        image = "data:image/png;base64," + base64.b64encode(
+            b"\x89PNG\r\n\x1a\n" + b"x" * 2048
+        ).decode()
+        response = exp_staff_client.post(
+            "/api/v1/admin/services",
+            data={"name": "Spa", "slug": "spa-too-large", "images": [image]},
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not Experience.unscoped.filter(slug="spa-too-large").exists()
 
     def test_admin_publish_service_with_optimistic_concurrency(
         self,

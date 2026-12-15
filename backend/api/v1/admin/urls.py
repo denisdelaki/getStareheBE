@@ -16,6 +16,7 @@ from api.v1.admin.views import (
     AdminRoomsInventoryView,
     AdminRoomStatusUpdateView,
     AdminRoomTypesListView,
+    AdminServiceImagesView,
     AdminServicePublishView,
     AdminServicesListView,
     AdminSignedUploadView,
@@ -61,6 +62,11 @@ urlpatterns = [
     path("reservations", AdminTableReservationsView.as_view(), name="admin-reservations"),
     # Services & Experiences catalog (ADM-SRV-001, ADM-SRV-002)
     path("services", AdminServicesListView.as_view(), name="admin-services-list"),
+    path(
+        "services/<uuid:id>/images",
+        AdminServiceImagesView.as_view(),
+        name="admin-service-images",
+    ),
     # Service publish toggle (ADM-SRV-003)
     path(
         "services/<uuid:id>/publish",

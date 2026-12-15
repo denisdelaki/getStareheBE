@@ -163,6 +163,7 @@ def create_service(
                 price_display=data.get("price_display", ""),
                 image_url=data.get("image_url", ""),
                 image_alt=data.get("image_alt", ""),
+                images=data.get("images", []),
                 inclusions=data.get("inclusions", []),
                 schedule=data.get("schedule", ""),
                 location=data.get("location", ""),

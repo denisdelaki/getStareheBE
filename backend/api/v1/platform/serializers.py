@@ -4,6 +4,7 @@ from typing import Any
 
 from rest_framework import serializers
 
+from tenants.capabilities import TenantCapability
 from tenants.selectors import (
     get_tenant_app_urls,
     get_tenant_display_host,
@@ -56,6 +57,26 @@ class PlatformTenantCreateRequestSerializer(serializers.Serializer[Any]):
             raise serializers.ValidationError({"name": ["Tenant name is required."]})
         attrs["resolved_name"] = resolved_name
         return attrs
+
+
+class PlatformTenantCapabilitiesSerializer(serializers.Serializer[Any]):
+    capabilities = serializers.ListField(
+        child=serializers.ChoiceField(choices=TenantCapability.values()),
+        allow_empty=True,
+    )
+    expectedCapabilities = serializers.ListField(
+        child=serializers.CharField(max_length=64), allow_empty=True
+    )
+    reason = serializers.CharField(min_length=5, max_length=1000, trim_whitespace=True)
+
+    def validate_capabilities(self, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise serializers.ValidationError("Duplicate capabilities are not allowed.")
+        return value
+
+
+class PlatformTenantCapabilitiesResponseSerializer(serializers.Serializer[Any]):
+    capabilities = serializers.ListField(child=serializers.CharField())
 
 
 class PlatformTenantItemSerializer(serializers.Serializer[Any]):

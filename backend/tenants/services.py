@@ -7,6 +7,7 @@ from typing import Any
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 
@@ -20,12 +21,64 @@ from core.errors.catalog import (
 from core.outbox.services import enqueue_outbox_message
 from tenants.capabilities import TenantCapability
 from tenants.models import Domain, Plan, Subscription, Tenant, TenantConfig
+from tenants.validators import validate_tenant_config_payload
 
 logger = logging.getLogger("starehe.tenants")
 
 DOMAIN_CACHE_PREFIX = "starehe:domain:"
 TENANT_CONFIG_CACHE_PREFIX = "starehe:tenant_config:"
 TENANT_THEME_CACHE_PREFIX = "starehe:tenant_theme:"
+
+
+def update_tenant_capabilities(
+    tenant_id: str,
+    capabilities: list[str],
+    expected_capabilities: list[str],
+    reason: str,
+    user_id: str,
+) -> list[str]:
+    """Persist validated capability changes and their audit record atomically."""
+    with transaction.atomic():
+        tenant = Tenant.objects.filter(id=tenant_id).first()
+        if not tenant:
+            raise NotFoundError("Tenant not found.")
+        config = TenantConfig.objects.select_for_update().filter(tenant_id=tenant_id).first()
+        if not config:
+            raise NotFoundError("Tenant configuration not found.")
+        old_capabilities = config.config.get("capabilities", [])
+        if set(old_capabilities) != set(expected_capabilities):
+            raise ConflictError(
+                "Capabilities changed since this page was loaded. Refresh and retry."
+            )
+        new_config = {**config.config, "capabilities": capabilities}
+        try:
+            validate_tenant_config_payload(tenant.business_type, new_config)
+        except DjangoValidationError as exc:
+            raise ValidationError(" ".join(exc.messages)) from exc
+        config.config = new_config
+        config.version += 1
+        config.save()
+        record_audit_event(
+            action="tenant.capabilities_changed",
+            resource_type="Tenant",
+            resource_id=str(tenant.id),
+            changes={"capabilities": [old_capabilities, capabilities], "reason": reason},
+            tenant_id=str(tenant.id),
+            user_id=user_id,
+            audience="platform",
+        )
+
+        def invalidate_config_cache() -> None:
+            try:
+                cache.delete(f"{TENANT_CONFIG_CACHE_PREFIX}{tenant.id}")
+            except Exception:
+                logger.exception(
+                    "Could not invalidate tenant configuration cache for %s", tenant.id
+                )
+
+        transaction.on_commit(invalidate_config_cache)
+    return capabilities
+
 
 RESERVED_SUBDOMAINS: set[str] = {
     "www",
@@ -265,9 +318,10 @@ def create_tenant(
     prod_host = f"{slug}.{base_domain}"
     dev_host = f"{slug}.{dev_base_domain}"
 
-    if Tenant.objects.filter(slug=slug).exists() or Domain.objects.filter(
-        host__in=[prod_host, dev_host]
-    ).exists():
+    if (
+        Tenant.objects.filter(slug=slug).exists()
+        or Domain.objects.filter(host__in=[prod_host, dev_host]).exists()
+    ):
         raise ConflictError(f"Tenant slug or domain '{slug}' is already in use.")
 
     capabilities, resolved_fulfillment = _normalize_capabilities_and_fulfillment(

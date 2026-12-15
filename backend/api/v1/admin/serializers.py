@@ -1,5 +1,7 @@
 """Serializers for tenant administration (ADM) endpoints."""
 
+import base64
+import binascii
 from typing import Any
 
 from rest_framework import serializers
@@ -412,6 +414,12 @@ class AdminServiceCreateSerializer(serializers.Serializer[Any]):
     imageAlt = serializers.CharField(
         source="image_alt", required=False, allow_blank=True, default="", max_length=255
     )
+    images = serializers.ListField(
+        child=serializers.CharField(max_length=4 * ((10 * 1024 * 1024 + 2) // 3) + 32),
+        required=False,
+        default=list,
+        max_length=5,
+    )
     inclusions = serializers.ListField(child=serializers.CharField(), required=False, default=list)
     schedule = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
     location = serializers.CharField(required=False, allow_blank=True, default="", max_length=255)
@@ -420,6 +428,26 @@ class AdminServiceCreateSerializer(serializers.Serializer[Any]):
     )
     isPublished = serializers.BooleanField(source="is_published", required=False, default=False)
     sortOrder = serializers.IntegerField(source="sort_order", required=False, default=0)
+
+    def validate_images(self, images: list[str]) -> list[str]:
+        for image in images:
+            header, separator, encoded = image.partition(",")
+            if not separator or header not in ("data:image/jpeg;base64", "data:image/png;base64"):
+                raise serializers.ValidationError(
+                    "Images must be base64-encoded JPEG or PNG files."
+                )
+            try:
+                decoded = base64.b64decode(encoded, validate=True)
+            except (binascii.Error, ValueError):
+                raise serializers.ValidationError("Invalid base64 image data.") from None
+            if len(decoded) > 10 * 1024 * 1024:
+                raise serializers.ValidationError("Each image must be at most 10 MB.")
+            signature = (
+                b"\xff\xd8\xff" if header == "data:image/jpeg;base64" else b"\x89PNG\r\n\x1a\n"
+            )
+            if not decoded.startswith(signature):
+                raise serializers.ValidationError("Image content does not match its format.")
+        return images
 
 
 class AdminServicePublishSerializer(serializers.Serializer[Any]):

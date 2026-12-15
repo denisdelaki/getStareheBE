@@ -124,6 +124,7 @@ class Experience(TenantOwnedModel, ConcurrentUpdateMixin):
     price_display = models.CharField(max_length=100, blank=True, default="")
     image_url = models.CharField(max_length=500, blank=True, default="")
     image_alt = models.CharField(max_length=255, blank=True, default="")
+    images = models.JSONField(default=list, blank=True)
     inclusions = models.JSONField(default=list, blank=True)
     schedule = models.CharField(max_length=255, blank=True, default="")
     location = models.CharField(max_length=255, blank=True, default="")

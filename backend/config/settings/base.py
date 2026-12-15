@@ -176,6 +176,9 @@ STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 MEDIA_ROOT = env("MEDIA_ROOT")
 MEDIA_URL = env("MEDIA_URL")
 
+# Five 10 MiB images, base64-encoded, plus room for service metadata.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * (4 * ((10 * 1024 * 1024 + 2) // 3) + 32) + 256 * 1024
+
 # Redis Cache
 CACHES = {
     "default": {
