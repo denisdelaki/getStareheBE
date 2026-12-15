@@ -1,5 +1,6 @@
 """Catalog domain models: RoomType and Room for hospitality lodging."""
 
+from django.conf import settings
 from django.db import models
 
 from core.concurrency.optimistic import ConcurrentUpdateMixin
@@ -155,3 +156,51 @@ class Experience(TenantOwnedModel, ConcurrentUpdateMixin):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.slug})"
+
+
+class ExperienceBooking(TenantOwnedModel):
+    class Status(models.TextChoices):
+        REQUESTED = "requested"
+        CONFIRMED = "confirmed"
+        COMPLETED = "completed"
+        CANCELLED = "cancelled"
+
+    experience = models.ForeignKey(Experience, on_delete=models.PROTECT)
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    starts_at = models.DateTimeField()
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.REQUESTED)
+    completed_at = models.DateTimeField(null=True)
+    rating = models.PositiveSmallIntegerField(null=True)
+    comment = models.CharField(max_length=1500, blank=True, default="")
+    reviewed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = "catalog_experience_bookings"
+        indexes = [
+            models.Index(fields=["tenant_id", "status", "starts_at"]),
+            models.Index(fields=["tenant_id", "member", "-created_at"]),
+            models.Index(fields=["tenant_id", "experience", "-reviewed_at"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant_id", "member", "experience", "starts_at"],
+                condition=~models.Q(status="cancelled"),
+                name="unique_active_experience_request",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(rating__isnull=True, reviewed_at__isnull=True, comment="")
+                    | (
+                        models.Q(
+                            status="completed",
+                            completed_at__isnull=False,
+                            reviewed_at__isnull=False,
+                            rating__isnull=False,
+                            rating__range=(1, 5),
+                        )
+                        & ~models.Q(comment="")
+                    )
+                ),
+                name="experience_reviews_require_completion",
+            ),
+        ]

@@ -1,7 +1,11 @@
 """Public tenant configuration and theme token views (PUB-TEN-001, PUB-TEN-002)."""
 
+import base64
+import binascii
 from typing import Any
+from uuid import UUID
 
+from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -43,6 +47,7 @@ from catalog.selectors import (
     get_published_room_by_slug,
     list_published_experiences,
     list_published_rooms,
+    published_photo,
 )
 from core.errors.catalog import NotFoundError
 from core.files.storage import generate_presigned_upload_url
@@ -487,11 +492,11 @@ class PublicExperiencesListView(APIView):
         serializer = PublicExperienceSerializer(experiences, many=True)
         response = Response(serializer.data, status=status.HTTP_200_OK)
         # Compute collection ETag
-        etag_seed = "-".join(str(e.version) for e in experiences)
+        etag_seed = f"{tenant_id}:" + "-".join(f"{e.pk}:{e.version}" for e in experiences)
         import hashlib
 
         response["ETag"] = f'"{hashlib.sha256(etag_seed.encode()).hexdigest()[:16]}"'
-        response["Cache-Control"] = "public, max-age=300"
+        response["Cache-Control"] = "private, no-cache"
         return response
 
 
@@ -521,7 +526,37 @@ class PublicExperienceDetailView(APIView):
         serializer = PublicExperienceSerializer(experience)
         response = Response(serializer.data, status=status.HTTP_200_OK)
         response["ETag"] = experience.get_etag()
-        response["Cache-Control"] = "public, max-age=300"
+        response["Cache-Control"] = "private, no-cache"
+        return response
+
+
+class PublicExperiencePhotoView(APIView):
+    authentication_classes = []
+    permission_classes = [HasCapability("experiences")]
+
+    @extend_schema(responses={(200, "image/jpeg"): bytes, (200, "image/png"): bytes})
+    def get(self, request: Request, experience_id: UUID, index: int) -> HttpResponse:
+        tenant_id = get_active_tenant_id()
+        if not tenant_id or index >= 5:
+            raise NotFoundError("Photo not found.")
+        photo = published_photo(str(tenant_id), experience_id, index)
+        header, _, payload = (photo or "").partition(",")
+        formats = {
+            "data:image/jpeg;base64": ("image/jpeg", b"\xff\xd8\xff"),
+            "data:image/png;base64": ("image/png", b"\x89PNG\r\n\x1a\n"),
+        }
+        if header not in formats:
+            raise NotFoundError("Photo not found.")
+        mime, signature = formats[header]
+        try:
+            raw = base64.b64decode(payload, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise NotFoundError("Photo not found.") from exc
+        if not raw.startswith(signature):
+            raise NotFoundError("Photo not found.")
+        response = HttpResponse(raw, content_type=mime)
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
         return response
 
 

@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from api.v1.experience_bookings import MemberExperienceBookingsView, MemberExperienceReviewView
 from api.v1.member.views import (
     MemberConsentView,
     MemberFavoriteDetailView,
@@ -13,6 +14,8 @@ from api.v1.member.views import (
 )
 
 urlpatterns = [
+    path("experience-bookings", MemberExperienceBookingsView.as_view()),
+    path("experience-bookings/<uuid:booking_id>/review", MemberExperienceReviewView.as_view()),
     path("profile", MemberProfileView.as_view(), name="member-profile"),
     path("favorites", MemberFavoritesView.as_view(), name="member-favorites-list"),
     path(

@@ -1,12 +1,99 @@
 """Catalog mutation services (business logic and transactions)."""
 
+from datetime import datetime
 from typing import Any, cast
 from uuid import UUID
 
 from django.db import transaction
+from django.utils import timezone
 
-from catalog.models import Experience, Room, RoomType
+from catalog.models import Experience, ExperienceBooking, Room, RoomType
+from catalog.selectors import experience_bookings, list_published_experiences
 from core.audit.services import record_audit_event
+from core.errors.catalog import (
+    ConflictError,
+    InvalidStateTransitionError,
+    NotFoundError,
+    ValidationError,
+)
+
+
+@transaction.atomic
+def request_experience(
+    tenant_id: UUID, member_id: UUID, experience_id: UUID, starts_at: datetime
+) -> ExperienceBooking:
+    if starts_at <= timezone.now():
+        raise ValidationError("Choose a future date and time.")
+    experience = (
+        list_published_experiences(tenant_id).select_for_update().filter(pk=experience_id).first()
+    )
+    if not experience:
+        raise NotFoundError("Experience not found.")
+    booking, created = ExperienceBooking.objects.exclude(status="cancelled").get_or_create(
+        tenant_id=tenant_id, member_id=member_id, experience=experience, starts_at=starts_at
+    )
+    if not created:
+        raise ConflictError("You already requested this experience at that time.")
+    return booking
+
+
+@transaction.atomic
+def change_experience_booking(
+    tenant_id: UUID, actor_id: UUID, booking_id: UUID, status: str
+) -> ExperienceBooking:
+    booking = (
+        experience_bookings(tenant_id).select_for_update(of=("self",)).filter(pk=booking_id).first()
+    )
+    if not booking:
+        raise NotFoundError("Booking not found.")
+    allowed = {"requested": {"confirmed", "cancelled"}, "confirmed": {"completed", "cancelled"}}
+    if status not in allowed.get(booking.status, set()):
+        raise InvalidStateTransitionError("This booking has changed. Refresh the bookings list.")
+    if status == "completed":
+        now = timezone.now()
+        if now < booking.starts_at:
+            raise InvalidStateTransitionError("The scheduled visit has not started yet.")
+        booking.completed_at = now
+    previous = booking.status
+    booking.status = status
+    booking.version += 1
+    booking.save(update_fields=["status", "completed_at", "version", "updated_at"])
+    record_audit_event(
+        action="experience.booking.status_changed",
+        tenant_id=str(tenant_id),
+        user_id=str(actor_id),
+        resource_type="ExperienceBooking",
+        resource_id=str(booking.id),
+        changes={"status": [previous, status]},
+    )
+    return booking
+
+
+@transaction.atomic
+def review_experience(
+    tenant_id: UUID, member_id: UUID, booking_id: UUID, rating: int, comment: str
+) -> ExperienceBooking:
+    booking = (
+        experience_bookings(tenant_id)
+        .select_for_update(of=("self",))
+        .filter(
+            pk=booking_id,
+            member_id=member_id,
+            experience__is_published=True,
+            experience__status="published",
+        )
+        .first()
+    )
+    if not booking:
+        raise NotFoundError("Booking not found.")
+    if booking.status != "completed" or not booking.completed_at:
+        raise InvalidStateTransitionError("The property must mark this visit complete first.")
+    booking.rating = rating
+    booking.comment = comment
+    booking.reviewed_at = timezone.now()
+    booking.version += 1
+    booking.save(update_fields=["rating", "comment", "reviewed_at", "version", "updated_at"])
+    return booking
 
 
 def create_room_type(

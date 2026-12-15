@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from api.v1.experience_bookings import PublicExperienceReviewsView
 from api.v1.public.views import (
     PublicBookingCreateView,
     PublicBookingDetailView,
@@ -10,6 +11,7 @@ from api.v1.public.views import (
     PublicDiningOrderPlacementView,
     PublicDiningOrderTrackingView,
     PublicExperienceDetailView,
+    PublicExperiencePhotoView,
     PublicExperiencesListView,
     PublicPaymentInitiateView,
     PublicPaymentStatusView,
@@ -28,6 +30,10 @@ urlpatterns = [
     path("rooms", PublicRoomsListView.as_view(), name="public-rooms-list"),
     path("rooms/<slug:slug>", PublicRoomDetailView.as_view(), name="public-room-detail"),
     path("experiences", PublicExperiencesListView.as_view(), name="public-experiences-list"),
+    path(
+        "experiences/<uuid:experience_id>/images/<int:index>", PublicExperiencePhotoView.as_view()
+    ),
+    path("experiences/<uuid:experience_id>/reviews", PublicExperienceReviewsView.as_view()),
     path(
         "experiences/<str:slug>",
         PublicExperienceDetailView.as_view(),

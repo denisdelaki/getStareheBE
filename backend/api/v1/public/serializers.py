@@ -405,11 +405,28 @@ class PublicExperienceSerializer(serializers.Serializer[Any]):
     duration = serializers.CharField()
     priceKes = serializers.SerializerMethodField()
     priceDisplay = serializers.SerializerMethodField()
-    imageUrl = serializers.CharField(source="image_url")
-    imageAlt = serializers.CharField(source="image_alt")
+    imageUrl = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
+    imageAlt = serializers.SerializerMethodField()
     inclusions = serializers.ListField(child=serializers.CharField())
     schedule = serializers.CharField()
     location = serializers.CharField()
+
+    def get_images(self, obj: Any) -> list[str]:
+        urls = [
+            f"/api/v1/public/experiences/{obj.id}/images/{index}?tenantId={obj.tenant_id}"
+            for index in range(obj.image_count)
+        ]
+        if obj.image_url and obj.image_url not in urls:
+            urls.append(obj.image_url)
+        return urls
+
+    def get_imageUrl(self, obj: Any) -> str:
+        photos = self.get_images(obj)
+        return photos[0] if photos else ""
+
+    def get_imageAlt(self, obj: Any) -> str:
+        return str(obj.image_alt or obj.name) if obj.image_count or obj.image_url else ""
 
     def get_priceKes(self, obj: Any) -> int:
         return int(obj.base_price_minor // 100) if obj.base_price_minor else 0

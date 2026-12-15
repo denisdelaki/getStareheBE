@@ -1,14 +1,16 @@
 """Tests for Curated Experiences & Services (PUB-EXP-001, PUB-EXP-002, ADM-SRV-001..003)."""
 
 import base64
+from datetime import timedelta
 from typing import cast
 
 import pytest
 from django.test import RequestFactory, override_settings
+from django.utils import timezone
 from rest_framework import status
 
 from api.v1.admin.serializers import AdminServiceCreateSerializer
-from catalog.models import Experience
+from catalog.models import Experience, ExperienceBooking
 from core.testing.client import TenantClient
 from identity.models import User
 from identity.services import create_session
@@ -128,8 +130,200 @@ def draft_experience(experiences_tenant: Tenant) -> Experience:
     )
 
 
+def member_client(tenant: Tenant, email: str) -> TenantClient:
+    user = User.objects.create_user(email=email, tenant=tenant, first_name="Guest")
+    _, token, csrf = create_session(user, audience="member", request=RequestFactory().get("/"))
+    return TenantClient(
+        host="retreat.getstarehe.com", session_token=token, audience="member", csrf_token=csrf
+    )
+
+
+MEMBER_VISITS = "/api/v1/member/experience-bookings"
+ADMIN_VISITS = "/api/v1/admin/experience-bookings"
+PUBLIC_SERVICES = "/api/v1/public/experiences"
+
+
 @pytest.mark.django_db
 class TestCuratedExperiences:
+    def test_ordered_gallery(
+        self, sample_experience: Experience, exp_public_client: TenantClient, other_tenant: Tenant
+    ) -> None:
+        service = sample_experience
+        detail = f"{PUBLIC_SERVICES}/{service.slug}"
+        assert exp_public_client.get(detail).json()["images"] == [service.image_url]
+        service.image_url = ""
+        service.image_alt = ""
+        service.save()
+        assert exp_public_client.get(detail).json()["images"] == []
+        png = b"\x89PNG\r\n\x1a\nimage"
+        jpeg = b"\xff\xd8\xffphoto"
+        service.images = [
+            "data:image/png;base64," + base64.b64encode(png).decode(),
+            "data:image/jpeg;base64," + base64.b64encode(jpeg).decode(),
+        ]
+        service.save()
+        urls = [
+            f"{PUBLIC_SERVICES}/{service.id}/images/{i}?tenantId={service.tenant_id}"
+            for i in range(2)
+        ]
+        result = exp_public_client.get(detail).json()
+        assert result["images"] == urls
+        assert result["imageUrl"] == urls[0]
+        assert result["imageAlt"] == service.name
+        assert exp_public_client.get(PUBLIC_SERVICES).json()[0]["images"] == urls
+        for url, raw, mime in zip(urls, [png, jpeg], ["image/png", "image/jpeg"], strict=True):
+            photo = exp_public_client.get(url)
+            assert photo.status_code == 200
+            assert photo.content == raw
+            assert photo["Content-Type"] == mime
+            assert "no-store" in photo["Cache-Control"]
+        assert exp_public_client.get(f"{PUBLIC_SERVICES}/{service.id}/images/2").status_code == 404
+        foreign = Experience.unscoped.create(
+            tenant_id=other_tenant.id,
+            name="Foreign",
+            slug="foreign",
+            images=service.images,
+            status="published",
+            is_published=True,
+        )
+        for suffix in ("images/0", "reviews"):
+            path = f"{PUBLIC_SERVICES}/{foreign.id}/{suffix}"
+            assert exp_public_client.get(path).status_code == 404
+        service.status = "draft"
+        service.save()
+        assert exp_public_client.get(urls[0]).status_code == 404
+
+    def test_verified_review_lifecycle(
+        self,
+        experiences_tenant: Tenant,
+        sample_experience: Experience,
+        draft_experience: Experience,
+        exp_staff_client: TenantClient,
+        exp_public_client: TenantClient,
+    ) -> None:
+        owner = member_client(experiences_tenant, "owner@example.com")
+        other = member_client(experiences_tenant, "other@example.com")
+        later = (timezone.now() + timedelta(days=1)).isoformat()
+        past = timezone.now() - timedelta(days=1)
+        payload = {"experienceId": str(sample_experience.id), "startsAt": later}
+        draft = {**payload, "experienceId": str(draft_experience.id)}
+        assert owner.post(MEMBER_VISITS, draft).status_code == 404
+        assert (
+            owner.post(MEMBER_VISITS, {**payload, "startsAt": past.isoformat()}).status_code == 400
+        )
+        response = owner.post(MEMBER_VISITS, {**payload, "status": "completed", "rating": 5})
+        assert response.status_code == 201
+        visit = response.json()
+        assert visit["status"] == "requested" and not visit["canReview"]
+        assert owner.post(MEMBER_VISITS, payload).status_code == 409
+        assert other.get(MEMBER_VISITS).json()["items"] == []
+        assert exp_staff_client.get(ADMIN_VISITS).json()["items"][0]["memberName"] == "Guest"
+        change = f"{ADMIN_VISITS}/{visit['id']}/status"
+        review = f"{MEMBER_VISITS}/{visit['id']}/review"
+        public = f"{PUBLIC_SERVICES}/{sample_experience.id}/reviews"
+        content = {"rating": 4, "comment": "  Lovely afternoon.  "}
+        assert owner.put(review, content).status_code == 422
+        assert exp_staff_client.patch(change, {"status": "completed"}).status_code == 422
+        assert exp_staff_client.patch(change, {"status": "confirmed"}).status_code == 200
+        assert exp_staff_client.patch(change, {"status": "completed"}).status_code == 422
+        assert owner.put(review, content).status_code == 422
+        assert exp_public_client.get(public).json()["count"] == 0
+        ExperienceBooking.unscoped.filter(pk=visit["id"]).update(starts_at=past)
+        assert exp_staff_client.patch(change, {"status": "completed"}).status_code == 200
+        assert exp_staff_client.get(ADMIN_VISITS).json()["items"] == []
+        assert owner.get(MEMBER_VISITS).json()["items"][0]["canReview"]
+        assert other.put(review, content).status_code == 404
+        for changes in [{"rating": 0}, {"rating": 6}, {"comment": " "}, {"comment": "x" * 1501}]:
+            assert owner.put(review, {**content, **changes}).status_code == 400
+        assert owner.put(review, content).status_code == 200
+        page = exp_public_client.get(public).json()
+        assert page["count"] == 1 and page["average"] == 4
+        assert set(page["items"][0]) == {"rating", "comment", "reviewedAt"}
+        assert page["items"][0]["comment"] == "Lovely afternoon."
+        assert owner.put(review, {**content, "rating": 5}).status_code == 200
+        page = exp_public_client.get(public).json()
+        assert page["count"] == 1 and page["average"] == 5
+        sample_experience.is_published = False
+        sample_experience.save()
+        assert exp_public_client.get(public).status_code == 404
+        assert owner.put(review, content).status_code == 404
+
+    def test_review_pages_and_other_tenant_visits(
+        self,
+        experiences_tenant: Tenant,
+        sample_experience: Experience,
+        exp_public_client: TenantClient,
+        exp_staff_client: TenantClient,
+        other_tenant: Tenant,
+    ) -> None:
+        now = timezone.now()
+        guest = User.objects.create_user(email="visitor@example.com", tenant=experiences_tenant)
+        for score in (3, 5):
+            ExperienceBooking.unscoped.create(
+                tenant_id=experiences_tenant.id,
+                experience=sample_experience,
+                member=guest,
+                starts_at=now - timedelta(days=score),
+                status="completed",
+                completed_at=now - timedelta(days=score, hours=-1),
+                rating=score,
+                comment=f"Rating {score}",
+                reviewed_at=now - timedelta(hours=score),
+            )
+        path = f"{PUBLIC_SERVICES}/{sample_experience.id}/reviews"
+        first = exp_public_client.get(path, {"limit": 1}).json()
+        assert first["count"] == 2 and first["average"] == 4
+        assert first["items"][0]["rating"] == 3 and first["hasMore"]
+        second = exp_public_client.get(path, {"limit": 1, "cursor": first["nextCursor"]}).json()
+        assert second["items"][0]["rating"] == 5 and not second["hasMore"]
+        assert second["count"] == 2 and second["average"] == 4
+
+        foreign = Experience.unscoped.create(
+            tenant_id=other_tenant.id,
+            name="Foreign",
+            slug="elsewhere",
+            status="published",
+            is_published=True,
+        )
+        visitor = User.objects.create_user(email="visitor@example.com", tenant=other_tenant)
+        booking = ExperienceBooking.unscoped.create(
+            tenant_id=other_tenant.id, experience=foreign, member=visitor, starts_at=now
+        )
+        owner = member_client(experiences_tenant, "member@example.com")
+        request = {
+            "experienceId": str(foreign.id),
+            "startsAt": (now + timedelta(hours=1)).isoformat(),
+        }
+        assert owner.post(MEMBER_VISITS, request).status_code == 404
+        assert exp_staff_client.get(ADMIN_VISITS).json()["items"] == []
+        change = f"{ADMIN_VISITS}/{booking.id}/status"
+        assert exp_staff_client.patch(change, {"status": "confirmed"}).status_code == 404
+
+    def test_staff_permissions_and_cancellation(
+        self,
+        experiences_tenant: Tenant,
+        sample_experience: Experience,
+        exp_staff_user: User,
+        exp_staff_client: TenantClient,
+    ) -> None:
+        owner = member_client(experiences_tenant, "guest@example.com")
+        payload = {
+            "experienceId": str(sample_experience.id),
+            "startsAt": (timezone.now() + timedelta(days=1)).isoformat(),
+        }
+        visit = owner.post(MEMBER_VISITS, payload).json()
+        change = f"{ADMIN_VISITS}/{visit['id']}/status"
+        exp_staff_user.role = "staff"
+        exp_staff_user.save()
+        assert exp_staff_client.patch(change, {"status": "confirmed"}).status_code == 403
+        exp_staff_user.role = "manager"
+        exp_staff_user.save()
+        assert exp_staff_client.patch(change, {"status": "cancelled"}).status_code == 200
+        assert exp_staff_client.patch(change, {"status": "completed"}).status_code == 422
+        review = f"{MEMBER_VISITS}/{visit['id']}/review"
+        assert owner.put(review, {"rating": 5, "comment": "Great"}).status_code == 422
+        assert owner.post(MEMBER_VISITS, payload).status_code == 201
+
     def test_capability_gating_rejects_tenant_without_experiences(
         self,
         hotel_tenant: Tenant,
@@ -156,7 +350,7 @@ class TestCuratedExperiences:
         assert data[0]["priceKes"] == 8000
         assert data[0]["priceDisplay"] == "KES 8,000 / person"
         assert res.headers.get("ETag") is not None
-        assert "public, max-age=300" in res.headers.get("Cache-Control", "")
+        assert "no-cache" in res.headers.get("Cache-Control", "")
 
         # Category filter matches
         res_cat = exp_public_client.get("/api/v1/public/experiences?category=Experiences")

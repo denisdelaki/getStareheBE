@@ -26,8 +26,16 @@ from api.v1.admin.views import (
     AdminTableStatusUpdateView,
     AdminTablesView,
 )
+from api.v1.experience_bookings import (
+    StaffExperienceBookingStatusView,
+    StaffExperienceBookingsView,
+)
 
 urlpatterns = [
+    path("experience-bookings", StaffExperienceBookingsView.as_view()),
+    path(
+        "experience-bookings/<uuid:booking_id>/status", StaffExperienceBookingStatusView.as_view()
+    ),
     # Room units physical inventory (ADM-ROM-001, ADM-ROM-002)
     path("rooms", AdminRoomsInventoryView.as_view(), name="admin-rooms-inventory"),
     # Room status patch (ADM-ROM-003)
