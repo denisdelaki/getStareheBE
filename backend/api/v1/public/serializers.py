@@ -49,8 +49,98 @@ class PublicTenantThemeSerializer(serializers.Serializer[Any]):
     cssVariables = serializers.DictField(child=serializers.CharField())
 
 
+ROOM_STATUS_DISPLAY: dict[str, str] = {
+    "available": "Available",
+    "occupied": "Occupied",
+    "cleaning": "Cleaning",
+    "maintenance": "Maintenance",
+    "out_of_order": "Out of Order",
+}
+
+
+def format_room_unit_image_urls(room: Any) -> list[str]:
+    raw_images = getattr(room, "images", None) or []
+    if not isinstance(raw_images, list):
+        return []
+    urls: list[str] = []
+    version = getattr(room, "version", 1)
+    for idx, img in enumerate(raw_images):
+        if not isinstance(img, str) or not img:
+            continue
+        if img.startswith("data:image/"):
+            urls.append(
+                f"/api/v1/public/rooms/units/{room.id}/images/{idx}?tenantId={room.tenant_id}&v={version}"
+            )
+        else:
+            urls.append(img)
+    return urls
+
+
+def format_room_type_image_urls(obj: Any, include_unit_images: bool = True) -> list[str]:
+    raw_images = getattr(obj, "images", None) or []
+    urls: list[str] = []
+    version = getattr(obj, "version", 1)
+    if isinstance(raw_images, list):
+        for idx, img in enumerate(raw_images):
+            if not isinstance(img, str) or not img:
+                continue
+            if img.startswith("data:image/"):
+                urls.append(
+                    f"/api/v1/public/rooms/types/{obj.id}/images/{idx}?tenantId={obj.tenant_id}&v={version}"
+                )
+            else:
+                urls.append(img)
+
+    if include_unit_images and hasattr(obj, "rooms"):
+        for unit in obj.rooms.all():
+            for u_url in format_room_unit_image_urls(unit):
+                if u_url not in urls:
+                    urls.append(u_url)
+    return urls
+
+
+def summarize_room_type_status(obj: Any) -> dict[str, Any]:
+    units = list(obj.rooms.all()) if hasattr(obj, "rooms") else []
+    total_units = len(units)
+    available_units = sum(1 for r in units if r.status == "available")
+    occupied_units = sum(1 for r in units if r.status == "occupied")
+    cleaning_units = sum(1 for r in units if r.status == "cleaning")
+
+    if total_units == 0:
+        current_status = "available" if getattr(obj, "is_published", True) else "out_of_order"
+    elif available_units > 0:
+        current_status = "available"
+    elif occupied_units > 0:
+        current_status = "occupied"
+    elif cleaning_units > 0:
+        current_status = "cleaning"
+    elif all(r.status == "out_of_order" for r in units):
+        current_status = "out_of_order"
+    else:
+        current_status = "maintenance"
+
+    return {
+        "status": current_status,
+        "statusDisplay": ROOM_STATUS_DISPLAY.get(current_status, current_status.replace("_", " ").title()),
+        "availableUnits": available_units,
+        "occupiedUnits": occupied_units,
+        "totalUnits": total_units,
+        "rooms": [
+            {
+                "id": str(r.id),
+                "roomNumber": r.room_number,
+                "floor": r.floor,
+                "status": r.status,
+                "statusDisplay": ROOM_STATUS_DISPLAY.get(r.status, r.status.replace("_", " ").title()),
+                "images": format_room_unit_image_urls(r),
+            }
+            for r in units
+        ],
+    }
+
+
 class PublicRoomListItemSerializer(serializers.Serializer[Any]):
-    """PUB-CAT-001: Room Type item in public catalog directory."""
+    """PUB-CAT-001: Room Type item in public catalog directory, including live room status."""
 
     id = serializers.UUIDField()
     name = serializers.CharField()
@@ -62,14 +152,49 @@ class PublicRoomListItemSerializer(serializers.Serializer[Any]):
     currency = serializers.CharField()
     priceDisplay = serializers.SerializerMethodField()
     amenities = serializers.ListField(child=serializers.CharField(), default=list)
-    images = serializers.ListField(child=serializers.CharField(), default=list)
+    images = serializers.SerializerMethodField()
     isPublished = serializers.BooleanField(source="is_published")
+    status = serializers.SerializerMethodField()
+    statusDisplay = serializers.SerializerMethodField()
+    availableUnits = serializers.SerializerMethodField()
+    occupiedUnits = serializers.SerializerMethodField()
+    totalUnits = serializers.SerializerMethodField()
+    rooms = serializers.SerializerMethodField()
+
+    def _summary(self, obj: Any) -> dict[str, Any]:
+        cache_attr = "_cached_status_summary"
+        cached = getattr(obj, cache_attr, None)
+        if cached is None:
+            cached = summarize_room_type_status(obj)
+            setattr(obj, cache_attr, cached)
+        return cached  # type: ignore[no-any-return]
 
     def get_priceDisplay(self, obj: Any) -> str:
         minor = getattr(obj, "base_price_minor", 0)
         curr = getattr(obj, "currency", "KES")
         major = minor / 100.0
         return f"{curr} {major:,.0f}/night"
+
+    def get_images(self, obj: Any) -> list[str]:
+        return format_room_type_image_urls(obj, include_unit_images=True)
+
+    def get_status(self, obj: Any) -> str:
+        return str(self._summary(obj)["status"])
+
+    def get_statusDisplay(self, obj: Any) -> str:
+        return str(self._summary(obj)["statusDisplay"])
+
+    def get_availableUnits(self, obj: Any) -> int:
+        return int(self._summary(obj)["availableUnits"])
+
+    def get_occupiedUnits(self, obj: Any) -> int:
+        return int(self._summary(obj)["occupiedUnits"])
+
+    def get_totalUnits(self, obj: Any) -> int:
+        return int(self._summary(obj)["totalUnits"])
+
+    def get_rooms(self, obj: Any) -> list[dict[str, Any]]:
+        return list(self._summary(obj)["rooms"])
 
 
 class PublicRoomDetailSerializer(PublicRoomListItemSerializer):

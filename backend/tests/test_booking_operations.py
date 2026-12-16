@@ -2,14 +2,18 @@
 
 from datetime import date, timedelta
 from typing import cast
+from unittest.mock import patch
 
 import pytest
 from django.test import RequestFactory
+from django.utils import timezone
 from rest_framework import status
 
 from booking.models import Booking
 from catalog.models import Room, RoomType
 from catalog.services import create_room, create_room_type
+from core.audit.models import AuditEvent
+from core.errors.catalog import InvalidStateTransitionError
 from core.testing.client import TenantClient
 from identity.models import User
 from identity.services import create_session
@@ -383,3 +387,250 @@ class TestBookingOperations:
         # Verify physical room is now occupied
         physical_room.refresh_from_db()
         assert physical_room.status == "occupied"
+
+
+@pytest.fixture
+def stay(physical_room: Room, member_user: User) -> Booking:
+    return Booking.unscoped.create(
+        tenant_id=physical_room.tenant_id,
+        reference="SH-CHECKOUT",
+        access_token="public-stay-token",
+        room_type=physical_room.room_type,
+        room_title=physical_room.room_type.name,
+        room_slug=physical_room.room_type.slug,
+        check_in=date.today(),
+        check_out=date.today() + timedelta(days=2),
+        nights=2,
+        guest_first_name="Guest",
+        guest_last_name="Example",
+        guest_email=member_user.email,
+        status="confirmed",
+    )
+
+
+@pytest.fixture
+def stay_code(stay: Booking, physical_room: Room, hotel_staff_client: TenantClient) -> str:
+    res = hotel_staff_client.post(
+        f"/api/v1/admin/bookings/{stay.id}/check-in",
+        data={"roomId": str(physical_room.id)},
+        HTTP_IF_MATCH=stay.get_etag(),
+    )
+    assert res.status_code == 200
+    assert "no-store" in res["Cache-Control"]
+    stay.refresh_from_db()
+    physical_room.refresh_from_db()
+    assert res.data["roomId"] == str(physical_room.id)
+    assert res.data["roomVersion"] == physical_room.version
+    assert res.data["roomStatus"] == "occupied"
+    code = res.data["linkCode"]
+    assert code and stay.link_code_digest and code != stay.link_code_digest
+    assert "linkCode" not in hotel_staff_client.get("/api/v1/admin/bookings").data["items"][0]
+    return str(code)
+
+
+MEMBER_STAYS = "/api/v1/member/bookings"
+
+
+@pytest.mark.django_db
+class TestStayCheckout:
+    def test_front_desk_checkout(
+        self,
+        stay: Booking,
+        stay_code: str,
+        physical_room: Room,
+        hotel_staff_client: TenantClient,
+        authenticated_member_client: TenantClient,
+        hotel_staff: User,
+    ) -> None:
+        other = create_room(
+            tenant_id=stay.tenant_id,
+            data={"room_type_id": stay.room_type_id, "room_number": "Suite 102"},
+        )
+        url = f"/api/v1/admin/bookings/{stay.id}/check-out"
+        res = hotel_staff_client.post(url, data={"roomId": str(other.pk)}, HTTP_IF_MATCH='"2"')
+        assert res.status_code == 200
+        assert res["ETag"] == '"3"'
+        assert res.data["status"] == "checked_out"
+        assert res.data["roomStatus"] == "cleaning"
+        assert res.data["roomVersion"] == 3
+        stay.refresh_from_db()
+        physical_room.refresh_from_db()
+        other.refresh_from_db()
+        assert stay.status == "checked_out" and stay.version == 3
+        assert stay.assigned_room_id == physical_room.id
+        assert physical_room.status == "cleaning" and physical_room.version == 3
+        assert other.status == "available" and other.version == 1
+        assert not stay.link_code_digest and not stay.link_code_expires_at
+        assert (
+            AuditEvent.objects.filter(
+                action="booking.checked_out", user_id=hotel_staff.id, resource_id=str(stay.pk)
+            ).count()
+            == 1
+        )
+        assert AuditEvent.objects.filter(
+            action="catalog.room.status_updated",
+            resource_id=str(physical_room.pk),
+            changes__new_status="cleaning",
+        ).exists()
+        link = authenticated_member_client.post(f"{MEMBER_STAYS}/link", {"code": stay_code})
+        assert link.status_code == 400
+        manual = f"/api/v1/admin/rooms/{physical_room.id}/status"
+        assert (
+            hotel_staff_client.patch(
+                manual, {"status": "available"}, HTTP_IF_MATCH='"2"'
+            ).status_code
+            == 412
+        )
+        assert (
+            hotel_staff_client.patch(
+                manual, {"status": "available"}, HTTP_IF_MATCH='"3"'
+            ).status_code
+            == 200
+        )
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH='"2"').status_code == 412
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH='"3"').status_code == 422
+        physical_room.refresh_from_db()
+        assert physical_room.status == "available"
+
+    def test_only_linked_member_can_check_out(
+        self,
+        stay: Booking,
+        stay_code: str,
+        physical_room: Room,
+        hotel_staff_client: TenantClient,
+        authenticated_member_client: TenantClient,
+        member_user: User,
+        hotel_tenant: Tenant,
+    ) -> None:
+        client = authenticated_member_client
+        url = f"{MEMBER_STAYS}/{stay.id}/check-out"
+        assert client.get(MEMBER_STAYS).data["items"] == []
+        assert client.post(url, HTTP_IF_MATCH='"2"').status_code == 404
+        link = client.post(f"{MEMBER_STAYS}/link", {"code": stay_code.lower().replace("-", "")})
+        assert link.status_code == 200
+        assert link.data["status"] == "checked_in"
+        assert link.data["version"] == 3
+        assert client.get(MEMBER_STAYS).data["items"] == [link.data]
+        assert not {"guestEmail", "accessToken", "linkCode", "memberId"}.intersection(link.data)
+        assert client.post(f"{MEMBER_STAYS}/link", {"code": stay_code}).status_code == 400
+        stranger = User.objects.create_user(
+            email="another@example.com", audience="member", tenant=hotel_tenant
+        )
+        _, token, csrf = create_session(
+            stranger, audience="member", request=RequestFactory().get("/")
+        )
+        other = TenantClient(
+            host="hotela.getstarehe.com", session_token=token, audience="member", csrf_token=csrf
+        )
+        assert other.get(MEMBER_STAYS).data["items"] == []
+        assert other.post(url, HTTP_IF_MATCH='"3"').status_code == 404
+        admin_url = f"/api/v1/admin/bookings/{stay.id}"
+        assert (
+            hotel_staff_client.post(f"{admin_url}/link-code", HTTP_IF_MATCH='"3"').status_code
+            == 422
+        )
+        assert client.post(url).status_code == 428
+        assert client.post(url, HTTP_IF_MATCH='"2"').status_code == 412
+        res = client.post(url, HTTP_IF_MATCH=link["ETag"])
+        assert res.status_code == 200 and res["ETag"] == '"4"'
+        assert client.get(MEMBER_STAYS).data["items"][0]["status"] == "checked_out"
+        assert (
+            hotel_staff_client.post(f"{admin_url}/check-out", HTTP_IF_MATCH='"3"').status_code
+            == 412
+        )
+        physical_room.refresh_from_db()
+        assert physical_room.status == "cleaning" and physical_room.version == 3
+        assert AuditEvent.objects.filter(
+            action="booking.checked_out", user_id=member_user.pk
+        ).exists()
+
+    def test_replace_expired_code_and_tenant_isolation(
+        self,
+        stay: Booking,
+        stay_code: str,
+        hotel_staff_client: TenantClient,
+        authenticated_member_client: TenantClient,
+        other_tenant: Tenant,
+    ) -> None:
+        client = authenticated_member_client
+        link = f"{MEMBER_STAYS}/link"
+        Booking.unscoped.filter(pk=stay.pk).update(link_code_expires_at=timezone.now())
+        assert client.post(link, {"code": stay_code}).status_code == 400
+        code_url = f"/api/v1/admin/bookings/{stay.id}/link-code"
+        res = hotel_staff_client.post(code_url, HTTP_IF_MATCH='"2"')
+        assert res.status_code == 200
+        new_code = res.data["linkCode"]
+        assert new_code != stay_code
+        assert client.post(link, {"code": stay_code}).status_code == 400
+        stranger = User.objects.create_user(
+            email=stay.guest_email, audience="member", tenant=other_tenant
+        )
+        _, token, csrf = create_session(
+            stranger, audience="member", request=RequestFactory().get("/")
+        )
+        other = TenantClient(
+            host="hotelb.getstarehe.com", session_token=token, audience="member", csrf_token=csrf
+        )
+        assert other.post(link, {"code": new_code}).status_code == 400
+        assert client.post(link, {"code": new_code}).status_code == 200
+
+    def test_guards_and_rollback(
+        self,
+        stay: Booking,
+        stay_code: str,
+        physical_room: Room,
+        hotel_staff_client: TenantClient,
+        hotel_staff: User,
+    ) -> None:
+        url = f"/api/v1/admin/bookings/{stay.id}/check-out"
+        assert hotel_staff_client.post(url).status_code == 428
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH='"1"').status_code == 412
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH="*").status_code == 412
+        with patch(
+            "booking.services.enqueue_outbox_message", side_effect=InvalidStateTransitionError
+        ):
+            assert hotel_staff_client.post(url, HTTP_IF_MATCH='"2"').status_code == 422
+        hotel_staff.role = "staff"
+        hotel_staff.save()
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH='"2"').status_code == 403
+        stay.refresh_from_db()
+        physical_room.refresh_from_db()
+        assert stay.status == "checked_in" and stay.version == 2
+        assert physical_room.status == "occupied" and physical_room.version == 2
+        assert not AuditEvent.objects.filter(action="booking.checked_out").exists()
+
+    def test_missing_or_foreign_room_rejected(
+        self,
+        stay: Booking,
+        hotel_staff_client: TenantClient,
+        other_tenant: Tenant,
+    ) -> None:
+        url = f"/api/v1/admin/bookings/{stay.id}/check-out"
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH='"1"').status_code == 422
+        Booking.unscoped.filter(pk=stay.pk).update(status="checked_in")
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH='"1"').status_code == 422
+        room_type = RoomType.unscoped.create(
+            tenant_id=other_tenant.pk, name="Suite", slug="suite", base_price_minor=10000
+        )
+        foreign = Room.unscoped.create(
+            tenant_id=other_tenant.pk, room_type=room_type, room_number="101", status="occupied"
+        )
+        Booking.unscoped.filter(pk=stay.pk).update(assigned_room=foreign)
+        assert hotel_staff_client.post(url, HTTP_IF_MATCH='"1"').status_code == 422
+        foreign.refresh_from_db()
+        stay.refresh_from_db()
+        assert foreign.status == "occupied" and stay.status == "checked_in"
+
+    def test_cleaning_room_unavailable_at_check_in(
+        self,
+        stay: Booking,
+        physical_room: Room,
+        hotel_staff_client: TenantClient,
+    ) -> None:
+        Room.unscoped.filter(pk=physical_room.pk).update(status="cleaning")
+        response = hotel_staff_client.post(
+            f"/api/v1/admin/bookings/{stay.pk}/check-in",
+            {"roomId": str(physical_room.id)},
+            HTTP_IF_MATCH=stay.get_etag(),
+        )
+        assert response.status_code == 422

@@ -39,14 +39,19 @@ def check_optimistic_concurrency(
        Missing If-Match -> 428 PRECONDITION_REQUIRED.
     2. If-Match mismatch against instance.version -> 412 PRECONDITION_FAILED.
     """
-    if_match = request.META.get("HTTP_IF_MATCH")
+    check_if_match(instance, request.META.get("HTTP_IF_MATCH"), allow_wildcard=True)
+
+
+def check_if_match(
+    instance: ConcurrentUpdateMixin, if_match: str | None, *, allow_wildcard: bool = False
+) -> None:
     if not if_match:
         raise PreconditionRequiredError(
             detail="If-Match request header with entity tag is required for conditional update."
         )
 
     cleaned_etag = if_match.strip().lstrip("W/").strip('"')
-    if cleaned_etag != "*" and cleaned_etag != str(instance.version):
+    if not (allow_wildcard and cleaned_etag == "*") and cleaned_etag != str(instance.version):
         raise PreconditionFailedError(
             detail=(
                 f"Precondition failed: Resource has been modified "

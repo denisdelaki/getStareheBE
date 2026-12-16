@@ -10,35 +10,93 @@ from catalog.models import Experience, ExperienceBooking, Room, RoomType
 
 
 def list_published_rooms(tenant_id: UUID | str) -> QuerySet[RoomType]:
-    """Retrieves published room types for the active tenant."""
-    return RoomType.objects.filter(
-        tenant_id=tenant_id,
-        is_published=True,
-    ).order_by("-created_at")
+    """Retrieves published room types (with physical room units prefetched) for the active tenant."""
+    return (
+        RoomType.objects.prefetch_related("rooms")
+        .filter(
+            tenant_id=tenant_id,
+            is_published=True,
+        )
+        .order_by("-created_at")
+    )
 
 
 def get_published_room_by_slug(tenant_id: UUID | str, slug: str) -> RoomType | None:
     """Retrieves a single published room type by slug for the active tenant."""
-    return RoomType.objects.filter(
-        tenant_id=tenant_id,
-        slug=slug,
-        is_published=True,
-    ).first()
+    return (
+        RoomType.objects.prefetch_related("rooms")
+        .filter(
+            tenant_id=tenant_id,
+            slug=slug,
+            is_published=True,
+        )
+        .first()
+    )
 
 
 def list_admin_room_types(tenant_id: UUID | str) -> QuerySet[RoomType]:
     """Retrieves all room types (draft and published) for tenant staff administration."""
-    return RoomType.objects.filter(
-        tenant_id=tenant_id,
-    ).order_by("-created_at")
+    return (
+        RoomType.objects.prefetch_related("rooms")
+        .filter(
+            tenant_id=tenant_id,
+        )
+        .order_by("-created_at")
+    )
 
 
-def get_room_type_by_id(tenant_id: UUID | str, room_id: UUID | str) -> RoomType | None:
+def get_room_type_by_id(
+    tenant_id: UUID | str, room_id: UUID | str, *, for_update: bool = False
+) -> RoomType | None:
     """Retrieves room type by UUID."""
-    return RoomType.objects.filter(
+    qs = RoomType.objects.filter(
         tenant_id=tenant_id,
         id=room_id,
-    ).first()
+    )
+    if for_update:
+        qs = qs.select_for_update(of=("self",))
+    else:
+        qs = qs.prefetch_related("rooms")
+    return qs.first()
+
+
+def get_room_by_id(
+    tenant_id: UUID | str, room_id: UUID | str, *, for_update: bool = False
+) -> Room | None:
+    """Retrieves single room unit by UUID for active tenant."""
+    qs = Room.objects.select_related("room_type").filter(
+        tenant_id=tenant_id,
+        id=room_id,
+    )
+    if for_update:
+        qs = qs.select_for_update(of=("self",))
+    return cast(Room | None, qs.first())
+
+
+def room_type_photo(tenant_id: UUID | str, room_type_id: UUID, index: int) -> str | None:
+    """Retrieves raw stored photo string at `index` for a tenant's RoomType."""
+    rt = (
+        RoomType.objects.filter(tenant_id=tenant_id, id=room_type_id)
+        .only("id", "tenant_id", "images")
+        .first()
+    )
+    if not rt or not isinstance(rt.images, list) or index < 0 or index >= len(rt.images):
+        return None
+    val = rt.images[index]
+    return val if isinstance(val, str) else None
+
+
+def room_unit_photo(tenant_id: UUID | str, room_id: UUID, index: int) -> str | None:
+    """Retrieves raw stored photo string at `index` for a tenant's physical Room unit."""
+    room = (
+        Room.objects.filter(tenant_id=tenant_id, id=room_id)
+        .only("id", "tenant_id", "images")
+        .first()
+    )
+    if not room or not isinstance(room.images, list) or index < 0 or index >= len(room.images):
+        return None
+    val = room.images[index]
+    return val if isinstance(val, str) else None
 
 
 def list_admin_rooms(
@@ -55,32 +113,23 @@ def list_admin_rooms(
     return qs.order_by("room_number")
 
 
-def get_room_by_number(tenant_id: UUID | str, room_number: str) -> Room | None:
+def get_room_by_number(
+    tenant_id: UUID | str, room_number: str, *, for_update: bool = False
+) -> Room | None:
     """Retrieves single room unit by room number (or UUID) for active tenant."""
+    rooms = Room.objects.select_related("room_type").filter(tenant_id=tenant_id)
+    if for_update:
+        rooms = rooms.select_for_update(of=("self",))
     # Try room number first
-    room = (
-        Room.objects.select_related("room_type")
-        .filter(
-            tenant_id=tenant_id,
-            room_number=room_number,
-        )
-        .first()
-    )
+    room = rooms.filter(room_number=room_number).first()
     if room:
         return cast(Room, room)
     # Fallback to UUID if parameter is an opaque UUID string
     try:
-        fallback = (
-            Room.objects.select_related("room_type")
-            .filter(
-                tenant_id=tenant_id,
-                id=room_number,
-            )
-            .first()
-        )
-        return cast(Room, fallback) if fallback else None
-    except Exception:
+        room_id = UUID(room_number)
+    except ValueError:
         return None
+    return cast(Room | None, rooms.filter(id=room_id).first())
 
 
 class ImageCount(Func):

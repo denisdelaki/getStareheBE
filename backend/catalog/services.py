@@ -1,11 +1,13 @@
 """Catalog mutation services (business logic and transactions)."""
 
 from datetime import datetime
+from hashlib import sha256
 from typing import Any, cast
 from uuid import UUID
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.text import slugify
 
 from catalog.models import Experience, ExperienceBooking, Room, RoomType
 from catalog.selectors import experience_bookings, list_published_experiences
@@ -103,22 +105,29 @@ def create_room_type(
 ) -> RoomType:
     """Creates a new RoomType record within a tenant scope."""
     with transaction.atomic():
-        room = cast(
-            RoomType,
-            RoomType.objects.create(
-                tenant_id=tenant_id,
-                name=data["name"],
-                slug=data["slug"],
-                description=data.get("description", ""),
-                base_occupancy=data.get("base_occupancy", 2),
-                max_occupancy=data.get("max_occupancy", 2),
-                base_price_minor=data["base_price_minor"],
-                currency=data.get("currency", "KES"),
-                amenities=data.get("amenities", []),
-                images=data.get("images", []),
-                is_published=data.get("is_published", True),
-            ),
+        name = data["name"]
+        slug = data.get("slug")
+        if not slug:
+            if RoomType.objects.filter(tenant_id=tenant_id, name__iexact=name).exists():
+                raise ConflictError("A room type with this name already exists at this property.")
+            slug = slugify(name) or f"room-{sha256(name.casefold().encode()).hexdigest()[:16]}"
+        room, created = RoomType.objects.get_or_create(
+            tenant_id=tenant_id,
+            slug=slug,
+            defaults={
+                "name": name,
+                "description": data.get("description", ""),
+                "base_occupancy": data.get("base_occupancy", 2),
+                "max_occupancy": data.get("max_occupancy", 2),
+                "base_price_minor": data["base_price_minor"],
+                "currency": data.get("currency", "KES"),
+                "amenities": data.get("amenities", []),
+                "images": data.get("images", []),
+                "is_published": data.get("is_published", True),
+            },
         )
+        if not created:
+            raise ConflictError("A similar room type already exists. Choose a different name.")
         record_audit_event(
             tenant_id=str(tenant_id),
             action="catalog.room_type.created",
@@ -127,7 +136,7 @@ def create_room_type(
             resource_id=str(room.id),
             changes={"slug": room.slug, "name": room.name},
         )
-        return room
+        return cast(RoomType, room)
 
 
 def update_room_type(
@@ -182,6 +191,7 @@ def create_room(
                 floor=data.get("floor", ""),
                 status=data.get("status", "available"),
                 notes=data.get("notes", ""),
+                images=data.get("images", []),
             ),
         )
         record_audit_event(
@@ -191,6 +201,58 @@ def create_room(
             resource_type="Room",
             resource_id=str(room.id),
             changes={"room_number": room.room_number, "status": room.status},
+        )
+        return room
+
+
+def update_room(
+    room: Room,
+    data: dict[str, Any],
+    actor_id: str | None = None,
+) -> Room:
+    """Updates an existing physical Room unit (details, status, images) with version increment."""
+    with transaction.atomic():
+        room_number = data.get("room_number")
+        if (
+            room_number
+            and room_number != room.room_number
+            and Room.objects.filter(
+                tenant_id=room.tenant_id, room_number=room_number
+            )
+            .exclude(pk=room.pk)
+            .exists()
+        ):
+            raise ConflictError(
+                f"Room number '{room_number}' already exists at this property."
+            )
+
+        fields = [
+            "room_type_id",
+            "room_number",
+            "floor",
+            "status",
+            "notes",
+            "images",
+        ]
+        for field in fields:
+            if field in data:
+                setattr(room, field, data[field])
+
+        room.version += 1
+        room.save()
+        room.refresh_from_db()
+
+        record_audit_event(
+            tenant_id=str(room.tenant_id),
+            action="catalog.room.updated",
+            user_id=actor_id,
+            resource_type="Room",
+            resource_id=str(room.id),
+            changes={
+                "room_number": room.room_number,
+                "status": room.status,
+                "version": room.version,
+            },
         )
         return room
 

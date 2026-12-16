@@ -1,5 +1,6 @@
 """Booking domain models."""
 
+from django.conf import settings
 from django.db import models
 
 from core.concurrency.optimistic import ConcurrentUpdateMixin
@@ -37,6 +38,11 @@ class Booking(TenantOwnedModel, ConcurrentUpdateMixin):
         on_delete=models.SET_NULL,
         related_name="bookings",
     )
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    link_code_digest = models.CharField(max_length=64, null=True, unique=True, editable=False)
+    link_code_expires_at = models.DateTimeField(null=True, editable=False)
     room_title = models.CharField(max_length=255)
     room_slug = models.CharField(max_length=255)
 

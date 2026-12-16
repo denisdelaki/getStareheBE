@@ -4,6 +4,8 @@ from django.urls import path
 
 from api.v1.admin.views import (
     AdminBookingCheckInView,
+    AdminBookingCheckOutView,
+    AdminBookingLinkCodeView,
     AdminBookingsView,
     AdminBookingTimelineView,
     AdminGuestsListView,
@@ -13,8 +15,10 @@ from api.v1.admin.views import (
     AdminMenuItemsView,
     AdminPaymentRefundView,
     AdminPaymentsListView,
+    AdminRoomDetailView,
     AdminRoomsInventoryView,
     AdminRoomStatusUpdateView,
+    AdminRoomTypeDetailView,
     AdminRoomTypesListView,
     AdminServiceImagesView,
     AdminServicePublishView,
@@ -38,14 +42,24 @@ urlpatterns = [
     ),
     # Room units physical inventory (ADM-ROM-001, ADM-ROM-002)
     path("rooms", AdminRoomsInventoryView.as_view(), name="admin-rooms-inventory"),
+    # Room types catalog (ADM-CAT-001)
+    path("rooms/types", AdminRoomTypesListView.as_view(), name="admin-room-types-list"),
+    path(
+        "rooms/types/<uuid:id>",
+        AdminRoomTypeDetailView.as_view(),
+        name="admin-room-type-detail",
+    ),
+    path(
+        "rooms/<uuid:id>",
+        AdminRoomDetailView.as_view(),
+        name="admin-room-detail",
+    ),
     # Room status patch (ADM-ROM-003)
     path(
         "rooms/<str:roomNumber>/status",
         AdminRoomStatusUpdateView.as_view(),
         name="admin-room-status-update",
     ),
-    # Room types catalog (ADM-CAT-001)
-    path("rooms/types", AdminRoomTypesListView.as_view(), name="admin-room-types-list"),
     # Bookings listing (ADM-BKG-001)
     path("bookings", AdminBookingsView.as_view(), name="admin-bookings-list"),
     # Bookings timeline matrix (ADM-BKG-002)
@@ -56,6 +70,8 @@ urlpatterns = [
         AdminBookingCheckInView.as_view(),
         name="admin-booking-check-in",
     ),
+    path("bookings/<uuid:id>/link-code", AdminBookingLinkCodeView.as_view()),
+    path("bookings/<uuid:id>/check-out", AdminBookingCheckOutView.as_view()),
     # File presigned upload (ADM-UPL-001)
     path("files/signed-upload", AdminSignedUploadView.as_view(), name="admin-files-signed-upload"),
     # Restaurant tables (ADM-TAB-001)

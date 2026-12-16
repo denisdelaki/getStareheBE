@@ -2,13 +2,85 @@
 
 import base64
 import binascii
+import re
 from typing import Any
 
 from rest_framework import serializers
 
+from api.v1.public.serializers import (
+    ROOM_STATUS_DISPLAY,
+    format_room_type_image_urls,
+    format_room_unit_image_urls,
+    summarize_room_type_status,
+)
+
+MAX_ROOM_IMAGE_COUNT = 5
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+MAX_BASE64_CHAR_LEN = 4 * ((MAX_IMAGE_BYTES + 2) // 3) + 64
+SAFE_EXISTING_IMAGE_URL_RE = re.compile(r"^(https?://|/api/v1/public/rooms/|/assets/|/media/)")
+
+
+def validate_catalog_images_input(images: list[str]) -> list[str]:
+    """Validates uploaded data-URI images (JPEG, PNG, WebP <= 10 MB) or retained safe URLs."""
+    for image in images:
+        if image.startswith("data:"):
+            header, separator, encoded = image.partition(",")
+            if not separator or header not in (
+                "data:image/jpeg;base64",
+                "data:image/png;base64",
+                "data:image/webp;base64",
+            ):
+                raise serializers.ValidationError(
+                    "Images must be base64-encoded JPEG, PNG, or WebP files."
+                )
+            try:
+                decoded = base64.b64decode(encoded, validate=True)
+            except (binascii.Error, ValueError):
+                raise serializers.ValidationError("Invalid base64 image data.") from None
+            if len(decoded) == 0 or len(decoded) > MAX_IMAGE_BYTES:
+                raise serializers.ValidationError("Each image must be non-empty and at most 10 MB.")
+            if header == "data:image/jpeg;base64" and not decoded.startswith(b"\xff\xd8\xff"):
+                raise serializers.ValidationError("Image content does not match JPEG format.")
+            if header == "data:image/png;base64" and not decoded.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise serializers.ValidationError("Image content does not match PNG format.")
+            if header == "data:image/webp;base64" and (
+                not decoded.startswith(b"RIFF") or decoded[8:12] != b"WEBP"
+            ):
+                raise serializers.ValidationError("Image content does not match WebP format.")
+        elif SAFE_EXISTING_IMAGE_URL_RE.match(image):
+            continue
+        else:
+            raise serializers.ValidationError(
+                "Images must be uploaded JPEG/PNG/WebP files or valid property image URLs."
+            )
+    return images
+
+
+def resolve_saved_catalog_images(
+    incoming_images: list[str],
+    existing_raw_images: list[Any] | None,
+    photo_prefix: str,
+) -> list[str]:
+    """
+    Maps retained `/api/v1/public/rooms/.../images/<idx>` URLs back to their stored raw values
+    so removing or reordering images during an edit never corrupts indices.
+    """
+    existing = list(existing_raw_images or [])
+    idx_pattern = re.compile(re.escape(photo_prefix) + r"(\d+)(?:[?#]|$)")
+    resolved: list[str] = []
+    for item in incoming_images:
+        match = idx_pattern.search(item)
+        if match:
+            old_idx = int(match.group(1))
+            if 0 <= old_idx < len(existing) and isinstance(existing[old_idx], str):
+                resolved.append(existing[old_idx])
+            continue
+        resolved.append(item)
+    return resolved
+
 
 class AdminRoomTypeSerializer(serializers.Serializer[Any]):
-    """ADM-CAT-001: Staff room type specification."""
+    """ADM-CAT-001: Staff room type specification, including images and live status summary."""
 
     id = serializers.UUIDField()
     name = serializers.CharField()
@@ -20,11 +92,24 @@ class AdminRoomTypeSerializer(serializers.Serializer[Any]):
     currency = serializers.CharField()
     priceDisplay = serializers.SerializerMethodField()
     amenities = serializers.ListField(child=serializers.CharField(), default=list)
-    images = serializers.ListField(child=serializers.CharField(), default=list)
+    images = serializers.SerializerMethodField()
     isPublished = serializers.BooleanField(source="is_published")
+    status = serializers.SerializerMethodField()
+    statusDisplay = serializers.SerializerMethodField()
+    availableUnits = serializers.SerializerMethodField()
+    occupiedUnits = serializers.SerializerMethodField()
+    totalUnits = serializers.SerializerMethodField()
     version = serializers.IntegerField()
     createdAt = serializers.DateTimeField(source="created_at")
     updatedAt = serializers.DateTimeField(source="updated_at")
+
+    def _summary(self, obj: Any) -> dict[str, Any]:
+        cache_attr = "_cached_admin_status_summary"
+        cached = getattr(obj, cache_attr, None)
+        if cached is None:
+            cached = summarize_room_type_status(obj)
+            setattr(obj, cache_attr, cached)
+        return cached  # type: ignore[no-any-return]
 
     def get_priceDisplay(self, obj: Any) -> str:
         minor = getattr(obj, "base_price_minor", 0)
@@ -32,18 +117,118 @@ class AdminRoomTypeSerializer(serializers.Serializer[Any]):
         major = minor / 100.0
         return f"{curr} {major:,.0f}/night"
 
+    def get_images(self, obj: Any) -> list[str]:
+        return format_room_type_image_urls(obj, include_unit_images=False)
+
+    def get_status(self, obj: Any) -> str:
+        return str(self._summary(obj)["status"])
+
+    def get_statusDisplay(self, obj: Any) -> str:
+        return str(self._summary(obj)["statusDisplay"])
+
+    def get_availableUnits(self, obj: Any) -> int:
+        return int(self._summary(obj)["availableUnits"])
+
+    def get_occupiedUnits(self, obj: Any) -> int:
+        return int(self._summary(obj)["occupiedUnits"])
+
+    def get_totalUnits(self, obj: Any) -> int:
+        return int(self._summary(obj)["totalUnits"])
+
+
+class AdminRoomTypePageSerializer(serializers.Serializer[Any]):
+    items = AdminRoomTypeSerializer(many=True)
+    nextCursor = serializers.CharField(allow_null=True)
+    hasMore = serializers.BooleanField()
+    canCreate = serializers.BooleanField()
+
+
+class AdminRoomTypeCreateSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField(max_length=255)
+    description = serializers.CharField()
+    basePriceMinor = serializers.IntegerField(
+        source="base_price_minor", min_value=100, max_value=9_007_199_254_740_991
+    )
+    baseOccupancy = serializers.IntegerField(
+        source="base_occupancy", required=False, min_value=1, max_value=20, default=2
+    )
+    maxOccupancy = serializers.IntegerField(
+        source="max_occupancy", required=False, min_value=1, max_value=20, default=2
+    )
+    amenities = serializers.ListField(
+        child=serializers.CharField(max_length=100), required=False, default=list
+    )
+    images = serializers.ListField(
+        child=serializers.CharField(max_length=MAX_BASE64_CHAR_LEN),
+        required=False,
+        default=list,
+        max_length=MAX_ROOM_IMAGE_COUNT,
+    )
+    isPublished = serializers.BooleanField(source="is_published", default=False)
+
+    def validate_basePriceMinor(self, value: int) -> int:
+        if value % 100:
+            raise serializers.ValidationError("Enter the nightly rate in whole KES.")
+        return value
+
+    def validate_images(self, images: list[str]) -> list[str]:
+        return validate_catalog_images_input(images)
+
+
+class AdminRoomTypeUpdateSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField(max_length=255, required=False)
+    description = serializers.CharField(required=False, allow_blank=True)
+    basePriceMinor = serializers.IntegerField(
+        source="base_price_minor",
+        required=False,
+        min_value=100,
+        max_value=9_007_199_254_740_991,
+    )
+    baseOccupancy = serializers.IntegerField(
+        source="base_occupancy", required=False, min_value=1, max_value=20
+    )
+    maxOccupancy = serializers.IntegerField(
+        source="max_occupancy", required=False, min_value=1, max_value=20
+    )
+    amenities = serializers.ListField(
+        child=serializers.CharField(max_length=100), required=False
+    )
+    images = serializers.ListField(
+        child=serializers.CharField(max_length=MAX_BASE64_CHAR_LEN),
+        required=False,
+        max_length=MAX_ROOM_IMAGE_COUNT,
+    )
+    isPublished = serializers.BooleanField(source="is_published", required=False)
+
+    def validate_basePriceMinor(self, value: int) -> int:
+        if value % 100:
+            raise serializers.ValidationError("Enter the nightly rate in whole KES.")
+        return value
+
+    def validate_images(self, images: list[str]) -> list[str]:
+        return validate_catalog_images_input(images)
+
 
 class AdminRoomListItemSerializer(serializers.Serializer[Any]):
-    """ADM-ROM-001: Staff room unit list item."""
+    """ADM-ROM-001: Staff room unit list item with current status and images."""
 
     id = serializers.UUIDField()
     roomNumber = serializers.CharField(source="room_number")
     floor = serializers.CharField()
     status = serializers.CharField()
+    statusDisplay = serializers.SerializerMethodField()
     notes = serializers.CharField()
+    images = serializers.SerializerMethodField()
     roomType = serializers.SerializerMethodField()
     version = serializers.IntegerField()
     updatedAt = serializers.DateTimeField(source="updated_at")
+
+    def get_statusDisplay(self, obj: Any) -> str:
+        st = str(getattr(obj, "status", "available"))
+        return ROOM_STATUS_DISPLAY.get(st, st.replace("_", " ").title())
+
+    def get_images(self, obj: Any) -> list[str]:
+        return format_room_unit_image_urls(obj)
 
     def get_roomType(self, obj: Any) -> dict[str, Any]:
         rt = getattr(obj, "room_type", None)
@@ -55,11 +240,12 @@ class AdminRoomListItemSerializer(serializers.Serializer[Any]):
             "slug": rt.slug,
             "basePriceMinor": rt.base_price_minor,
             "currency": rt.currency,
+            "images": format_room_type_image_urls(rt, include_unit_images=False),
         }
 
 
 class AdminRoomCreateSerializer(serializers.Serializer[Any]):
-    """ADM-ROM-002: Add new room unit to property inventory."""
+    """ADM-ROM-002: Add new room unit (with optional images) to property inventory."""
 
     roomTypeId = serializers.UUIDField(source="room_type_id")
     roomNumber = serializers.CharField(source="room_number", max_length=50)
@@ -69,6 +255,36 @@ class AdminRoomCreateSerializer(serializers.Serializer[Any]):
         default="available",
     )
     notes = serializers.CharField(required=False, allow_blank=True, default="")
+    images = serializers.ListField(
+        child=serializers.CharField(max_length=MAX_BASE64_CHAR_LEN),
+        required=False,
+        default=list,
+        max_length=MAX_ROOM_IMAGE_COUNT,
+    )
+
+    def validate_images(self, images: list[str]) -> list[str]:
+        return validate_catalog_images_input(images)
+
+
+class AdminRoomUpdateSerializer(serializers.Serializer[Any]):
+    """Update physical room unit details, status, and images (add or remove)."""
+
+    roomTypeId = serializers.UUIDField(source="room_type_id", required=False)
+    roomNumber = serializers.CharField(source="room_number", max_length=50, required=False)
+    floor = serializers.CharField(required=False, allow_blank=True, max_length=50)
+    status = serializers.ChoiceField(
+        choices=["available", "occupied", "cleaning", "maintenance", "out_of_order"],
+        required=False,
+    )
+    notes = serializers.CharField(required=False, allow_blank=True)
+    images = serializers.ListField(
+        child=serializers.CharField(max_length=MAX_BASE64_CHAR_LEN),
+        required=False,
+        max_length=MAX_ROOM_IMAGE_COUNT,
+    )
+
+    def validate_images(self, images: list[str]) -> list[str]:
+        return validate_catalog_images_input(images)
 
 
 class AdminRoomStatusUpdateSerializer(serializers.Serializer[Any]):
@@ -201,6 +417,8 @@ class AdminBookingListItemSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     reference = serializers.CharField()
     status = serializers.CharField()
+    roomTypeId = serializers.UUIDField(source="room_type_id")
+    memberLinked = serializers.SerializerMethodField()
     roomTitle = serializers.CharField(source="room_title")
     roomNumber = serializers.SerializerMethodField()
     guestName = serializers.SerializerMethodField()
@@ -218,12 +436,29 @@ class AdminBookingListItemSerializer(serializers.Serializer[Any]):
 
     def get_roomNumber(self, obj: Any) -> str:
         assigned = getattr(obj, "assigned_room", None)
-        return str(assigned.room_number) if assigned else ""
+        return str(assigned.room_number) if assigned and assigned.tenant_id == obj.tenant_id else ""
+
+    def get_memberLinked(self, obj: Any) -> bool:
+        return obj.member_id is not None
 
     def get_guestName(self, obj: Any) -> str:
         first = getattr(obj, "guest_first_name", "")
         last = getattr(obj, "guest_last_name", "")
         return f"{first} {last}".strip()
+
+
+class AdminStayChangeSerializer(AdminBookingListItemSerializer):
+    roomId = serializers.UUIDField(source="assigned_room_id")
+    roomStatus = serializers.CharField(source="assigned_room.status")
+    roomVersion = serializers.IntegerField(source="assigned_room.version")
+
+
+class AdminStayCodeSerializer(AdminStayChangeSerializer):
+    linkCode = serializers.SerializerMethodField()
+    linkCodeExpiresAt = serializers.DateTimeField(source="link_code_expires_at")
+
+    def get_linkCode(self, obj: Any) -> str:
+        return str(self.context["link_code"])
 
 
 class AdminBookingCheckInSerializer(serializers.Serializer[Any]):

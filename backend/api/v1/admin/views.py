@@ -4,9 +4,10 @@ import re
 from datetime import date, timedelta
 from io import BytesIO
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from django.conf import settings
+from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import ParseError
@@ -30,13 +31,19 @@ from api.v1.admin.serializers import (
     AdminRoomCreateSerializer,
     AdminRoomListItemSerializer,
     AdminRoomStatusUpdateSerializer,
+    AdminRoomTypeCreateSerializer,
+    AdminRoomTypePageSerializer,
     AdminRoomTypeSerializer,
+    AdminRoomTypeUpdateSerializer,
+    AdminRoomUpdateSerializer,
     AdminServiceCreateSerializer,
     AdminServiceListItemSerializer,
     AdminServicePublishSerializer,
     AdminStaffCreateRequestSerializer,
     AdminStaffListItemSerializer,
     AdminStaffResetPasswordRequestSerializer,
+    AdminStayChangeSerializer,
+    AdminStayCodeSerializer,
     AdminTableListItemSerializer,
     AdminTableReservationCreateSerializer,
     AdminTableReservationListItemSerializer,
@@ -44,15 +51,15 @@ from api.v1.admin.serializers import (
     AdminTimelineRowSerializer,
     SignedUploadRequestSerializer,
     SignedUploadResponseSerializer,
+    resolve_saved_catalog_images,
 )
-from booking.selectors import (
-    get_booking_by_id,
-    get_booking_timeline,
-    list_admin_bookings,
-)
-from booking.services import check_in_booking
+from booking.models import Booking
+from booking.selectors import get_booking_timeline, list_admin_bookings
+from booking.services import check_in_booking, check_out_booking, replace_link_code
 from catalog.selectors import (
+    get_room_by_id,
     get_room_by_number,
+    get_room_type_by_id,
     get_service_by_id,
     list_admin_room_types,
     list_admin_rooms,
@@ -60,9 +67,12 @@ from catalog.selectors import (
 )
 from catalog.services import (
     create_room,
+    create_room_type,
     create_service,
     publish_service,
+    update_room,
     update_room_status,
+    update_room_type,
 )
 from core.concurrency.optimistic import check_optimistic_concurrency
 from core.errors.catalog import NotFoundError
@@ -98,19 +108,22 @@ from tenants.models import Tenant
 
 
 class AdminRoomTypesListView(APIView):
-    """ADM-CAT-001: Staff view listing all room types across draft and published states."""
+    """Tenant room type catalog, including unpublished types for inventory assignment."""
 
     authentication_classes = [AdminSessionAuthentication]
     permission_classes = [
         IsAuthenticated,
         IsAudience("admin"),
         HasCapability("lodging"),
-        HasPermission("catalog.view"),
     ]
+
+    def get_permissions(self) -> list[BasePermission]:
+        permission = "catalog.write" if self.request.method == "POST" else "catalog.view"
+        return [*super().get_permissions(), HasPermission(permission)()]
 
     @extend_schema(
         summary="List Admin Room Types",
-        responses={200: AdminRoomTypeSerializer(many=True)},
+        responses={200: AdminRoomTypePageSerializer},
     )
     def get(self, request: Request) -> Response:
         tenant_id = getattr(request.user, "tenant_id", None)
@@ -121,12 +134,106 @@ class AdminRoomTypesListView(APIView):
         paginator = Base64CursorPagination()
         page = paginator.paginate_queryset(qs, request, view=self)
 
-        if page is None:
-            serializer = AdminRoomTypeSerializer(qs, many=True)
-            return Response({"items": serializer.data, "nextCursor": None, "hasMore": False})
-
         serializer = AdminRoomTypeSerializer(page, many=True)
-        return paginator.get_paginated_response(serializer.data)
+        response = paginator.get_paginated_response(serializer.data)
+        response.data["canCreate"] = "catalog.write" in request.user.permissions
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    @extend_schema(
+        summary="Create Admin Room Type",
+        request=AdminRoomTypeCreateSerializer,
+        responses={201: AdminRoomTypeSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = request.user.tenant_id
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        serializer = AdminRoomTypeCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        room_type = create_room_type(tenant_id, serializer.validated_data, str(request.user.id))
+        response = Response(AdminRoomTypeSerializer(room_type).data, status=status.HTTP_201_CREATED)
+        response["ETag"] = room_type.get_etag()
+        return response
+
+
+class AdminRoomTypeDetailView(APIView):
+    """Retrieve or update an existing tenant RoomType (including adding/removing images)."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("lodging"),
+    ]
+
+    def get_permissions(self) -> list[BasePermission]:
+        permission = "catalog.view" if self.request.method == "GET" else "catalog.write"
+        return [*super().get_permissions(), HasPermission(permission)()]
+
+    @extend_schema(
+        summary="Get Admin Room Type",
+        responses={200: AdminRoomTypeSerializer},
+    )
+    def get(self, request: Request, id: UUID) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+        room_type = get_room_type_by_id(tenant_id, id)
+        if not room_type:
+            raise NotFoundError("Room type not found for this property.")
+        res = Response(AdminRoomTypeSerializer(room_type).data, status=status.HTTP_200_OK)
+        res["ETag"] = room_type.get_etag()
+        res["Cache-Control"] = "private, no-store"
+        return res
+
+    def _update(self, request: Request, id: UUID) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        with transaction.atomic():
+            room_type = get_room_type_by_id(tenant_id, id, for_update=True)
+            if not room_type:
+                raise NotFoundError("Room type not found for this property.")
+
+            if request.headers.get("If-Match"):
+                check_optimistic_concurrency(room_type, request)
+
+            serializer = AdminRoomTypeUpdateSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            validated = dict(serializer.validated_data)
+
+            if "images" in validated:
+                validated["images"] = resolve_saved_catalog_images(
+                    incoming_images=validated["images"],
+                    existing_raw_images=room_type.images,
+                    photo_prefix=f"/api/v1/public/rooms/types/{room_type.id}/images/",
+                )
+
+            updated = update_room_type(room_type, validated, str(request.user.id))
+
+        refreshed = get_room_type_by_id(tenant_id, updated.id) or updated
+        res = Response(AdminRoomTypeSerializer(refreshed).data, status=status.HTTP_200_OK)
+        res["ETag"] = refreshed.get_etag()
+        return res
+
+    @extend_schema(
+        summary="Update Admin Room Type",
+        request=AdminRoomTypeUpdateSerializer,
+        responses={200: AdminRoomTypeSerializer},
+    )
+    def patch(self, request: Request, id: UUID) -> Response:
+        return self._update(request, id)
+
+    @extend_schema(
+        summary="Replace Admin Room Type",
+        request=AdminRoomTypeUpdateSerializer,
+        responses={200: AdminRoomTypeSerializer},
+    )
+    def put(self, request: Request, id: UUID) -> Response:
+        return self._update(request, id)
 
 
 class AdminRoomsInventoryView(APIView):
@@ -178,6 +285,8 @@ class AdminRoomsInventoryView(APIView):
 
         serializer = AdminRoomCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if not get_room_type_by_id(tenant_id, serializer.validated_data["room_type_id"]):
+            raise NotFoundError("Room type not found for this property.")
 
         actor_id = str(request.user.id)
         room = create_room(
@@ -192,8 +301,8 @@ class AdminRoomsInventoryView(APIView):
         return res
 
 
-class AdminRoomStatusUpdateView(APIView):
-    """ADM-ROM-003: Update room housekeeping status with optimistic concurrency (If-Match)."""
+class AdminRoomDetailView(APIView):
+    """Retrieve or update a physical room unit (number, type, floor, status, notes, images)."""
 
     authentication_classes = [AdminSessionAuthentication]
     permission_classes = [
@@ -203,16 +312,97 @@ class AdminRoomStatusUpdateView(APIView):
     ]
 
     @extend_schema(
+        summary="Get Admin Room Unit",
+        responses={200: AdminRoomListItemSerializer},
+    )
+    def get(self, request: Request, id: UUID) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+        room = get_room_by_id(tenant_id, id)
+        if not room:
+            raise NotFoundError("Room not found in property inventory.")
+        res = Response(AdminRoomListItemSerializer(room).data, status=status.HTTP_200_OK)
+        res["ETag"] = room.get_etag()
+        res["Cache-Control"] = "private, no-store"
+        return res
+
+    def _update(self, request: Request, id: UUID) -> Response:
+        tenant_id = getattr(request.user, "tenant_id", None)
+        if not tenant_id:
+            raise NotFoundError("Staff user has no associated tenant.")
+
+        with transaction.atomic():
+            room = get_room_by_id(tenant_id, id, for_update=True)
+            if not room:
+                raise NotFoundError("Room not found in property inventory.")
+
+            if request.headers.get("If-Match"):
+                check_optimistic_concurrency(room, request)
+
+            serializer = AdminRoomUpdateSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            validated = dict(serializer.validated_data)
+
+            if "room_type_id" in validated and not get_room_type_by_id(
+                tenant_id, validated["room_type_id"]
+            ):
+                raise NotFoundError("Room type not found for this property.")
+
+            if "images" in validated:
+                validated["images"] = resolve_saved_catalog_images(
+                    incoming_images=validated["images"],
+                    existing_raw_images=room.images,
+                    photo_prefix=f"/api/v1/public/rooms/units/{room.id}/images/",
+                )
+
+            updated = update_room(room, validated, str(request.user.id))
+
+        refreshed = get_room_by_id(tenant_id, updated.id) or updated
+        res = Response(AdminRoomListItemSerializer(refreshed).data, status=status.HTTP_200_OK)
+        res["ETag"] = refreshed.get_etag()
+        return res
+
+    @extend_schema(
+        summary="Update Admin Room Unit",
+        request=AdminRoomUpdateSerializer,
+        responses={200: AdminRoomListItemSerializer},
+    )
+    def patch(self, request: Request, id: UUID) -> Response:
+        return self._update(request, id)
+
+    @extend_schema(
+        summary="Replace Admin Room Unit",
+        request=AdminRoomUpdateSerializer,
+        responses={200: AdminRoomListItemSerializer},
+    )
+    def put(self, request: Request, id: UUID) -> Response:
+        return self._update(request, id)
+
+
+class AdminRoomStatusUpdateView(APIView):
+    """ADM-ROM-003: Update room housekeeping status with optimistic concurrency (If-Match)."""
+
+    authentication_classes = [AdminSessionAuthentication]
+    permission_classes = [
+        IsAuthenticated,
+        IsAudience("admin"),
+        HasCapability("lodging"),
+        HasPermission("rooms:write"),
+    ]
+
+    @extend_schema(
         summary="Update Room Housekeeping Status",
         request=AdminRoomStatusUpdateSerializer,
         responses={200: AdminRoomListItemSerializer},
     )
+    @transaction.atomic
     def patch(self, request: Request, roomNumber: str) -> Response:
         tenant_id = getattr(request.user, "tenant_id", None)
         if not tenant_id:
             raise NotFoundError("Staff user has no associated tenant.")
 
-        room = get_room_by_number(tenant_id, roomNumber)
+        room = get_room_by_number(tenant_id, roomNumber, for_update=True)
         if not room:
             raise NotFoundError(f"Room '{roomNumber}' not found in property inventory.")
 
@@ -466,9 +656,7 @@ class AdminBookingsView(APIView):
         return paginator.get_paginated_response(serializer.data)
 
 
-class AdminBookingCheckInView(APIView):
-    """ADM-BKG-004: Front desk guest check-in arrival ceremony assigning physical room."""
-
+class AdminStayActionView(APIView):
     authentication_classes = [AdminSessionAuthentication]
     permission_classes = [
         IsAuthenticated,
@@ -477,38 +665,53 @@ class AdminBookingCheckInView(APIView):
         HasPermission("bookings:write"),
     ]
 
-    @extend_schema(
-        summary="Check In Booking Guest",
-        request=AdminBookingCheckInSerializer,
-        responses={200: AdminBookingListItemSerializer},
-    )
-    def post(self, request: Request, id: str) -> Response:
-        tenant_id = getattr(request.user, "tenant_id", None)
-        if not tenant_id:
-            raise NotFoundError("Staff user has no associated tenant.")
+    def result(self, booking: Booking, code: str | None = None) -> Response:
+        data = (
+            AdminStayCodeSerializer(booking, context={"link_code": code}).data
+            if code
+            else AdminStayChangeSerializer(booking).data
+        )
+        response = Response(data)
+        response["ETag"] = booking.get_etag()
+        response["Cache-Control"] = "private, no-store"
+        return response
 
-        booking = get_booking_by_id(tenant_id, id)
-        if not booking:
-            raise NotFoundError(f"Booking '{id}' not found.")
 
-        # Optimistic concurrency check (If-Match)
-        check_optimistic_concurrency(booking, request)
-
+class AdminBookingCheckInView(AdminStayActionView):
+    @extend_schema(request=AdminBookingCheckInSerializer, responses=AdminStayCodeSerializer)
+    def post(self, request: Request, id: UUID) -> Response:
         serializer = AdminBookingCheckInSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-        actor_id = str(request.user.id)
-        room_id = serializer.validated_data["room_id"]
-        updated_booking = check_in_booking(
-            booking=booking,
-            room_id=room_id,
-            actor_id=actor_id,
+        booking, code = check_in_booking(
+            request.user.tenant_id,
+            id,
+            serializer.validated_data["room_id"],
+            request.user.id,
+            request.headers.get("If-Match"),
         )
+        return self.result(booking, code)
 
-        out_serializer = AdminBookingListItemSerializer(updated_booking)
-        res = Response(out_serializer.data, status=status.HTTP_200_OK)
-        res["ETag"] = updated_booking.get_etag()
-        return res
+
+class AdminBookingLinkCodeView(AdminStayActionView):
+    @extend_schema(request=None, responses=AdminStayCodeSerializer)
+    def post(self, request: Request, id: UUID) -> Response:
+        booking, code = replace_link_code(
+            request.user.tenant_id, id, request.user.id, request.headers.get("If-Match")
+        )
+        return self.result(booking, code)
+
+
+class AdminBookingCheckOutView(AdminStayActionView):
+    @extend_schema(request=None, responses=AdminStayChangeSerializer)
+    def post(self, request: Request, id: UUID) -> Response:
+        booking = check_out_booking(
+            request.user.tenant_id,
+            id,
+            request.user.id,
+            request.headers.get("If-Match"),
+            self_checkout=False,
+        )
+        return self.result(booking)
 
 
 class AdminTablesView(APIView):

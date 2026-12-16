@@ -77,6 +77,7 @@ class Room(TenantOwnedModel, ConcurrentUpdateMixin):
         db_index=True,
     )
     notes = models.TextField(blank=True, default="")
+    images = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 

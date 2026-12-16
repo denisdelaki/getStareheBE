@@ -73,8 +73,8 @@ class IdempotencyManager:
 
     def store_response(self, request_hash: str, response: HttpResponse) -> None:
         """Stores completed response in Redis with 24-hour TTL and releases in-flight lock."""
-        # Only cache 2xx and 4xx responses (do not cache transient 5xx server errors)
-        if response.status_code < 500:
+        # Never persist one-time codes or other explicitly non-cacheable responses.
+        if response.status_code < 500 and "no-store" not in response.get("Cache-Control", ""):
             if hasattr(response, "render") and callable(getattr(response, "render", None)):
                 if not getattr(response, "is_rendered", True):
                     resp_obj: Any = response

@@ -48,6 +48,8 @@ from catalog.selectors import (
     list_published_experiences,
     list_published_rooms,
     published_photo,
+    room_type_photo,
+    room_unit_photo,
 )
 from core.errors.catalog import NotFoundError
 from core.files.storage import generate_presigned_upload_url
@@ -164,7 +166,7 @@ class PublicRoomsListView(APIView):
 
         serializer = PublicRoomListItemSerializer(page, many=True)
         response = paginator.get_paginated_response(serializer.data)
-        response["Cache-Control"] = "public, max-age=120"
+        response["Cache-Control"] = "no-cache"
         response["Vary"] = "Host, Accept-Encoding"
         return response
 
@@ -195,9 +197,83 @@ class PublicRoomDetailView(APIView):
         serializer = PublicRoomDetailSerializer(room)
         response = Response(serializer.data, status=status.HTTP_200_OK)
         response["ETag"] = room.get_etag()
-        response["Cache-Control"] = "public, max-age=300"
+        response["Cache-Control"] = "no-cache"
         response["Vary"] = "Host, Accept-Encoding"
         return response
+
+
+def _decode_data_uri_image(photo: str | None) -> HttpResponse:
+    header, _, payload = (photo or "").partition(",")
+    formats: dict[str, tuple[str, bytes]] = {
+        "data:image/jpeg;base64": ("image/jpeg", b"\xff\xd8\xff"),
+        "data:image/png;base64": ("image/png", b"\x89PNG\r\n\x1a\n"),
+        "data:image/webp;base64": ("image/webp", b"RIFF"),
+    }
+    if header not in formats:
+        raise NotFoundError("Photo not found.")
+    mime, signature = formats[header]
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise NotFoundError("Photo not found.") from exc
+    if not raw.startswith(signature):
+        raise NotFoundError("Photo not found.")
+    if mime == "image/webp" and raw[8:12] != b"WEBP":
+        raise NotFoundError("Photo not found.")
+    response = HttpResponse(raw, content_type=mime)
+    response["Cache-Control"] = "private, max-age=60"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+class PublicRoomTypePhotoView(APIView):
+    """Streams an uploaded room-type image stored as a validated data URI."""
+
+    authentication_classes = []
+    permission_classes = [HasCapability("lodging")]
+
+    @extend_schema(
+        responses={
+            (200, "image/jpeg"): bytes,
+            (200, "image/png"): bytes,
+            (200, "image/webp"): bytes,
+        }
+    )
+    def get(self, request: Request, room_type_id: UUID, index: int) -> HttpResponse:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id or index < 0 or index >= 8:
+            raise NotFoundError("Photo not found.")
+        photo = room_type_photo(str(tenant_id), room_type_id, index)
+        return _decode_data_uri_image(photo)
+
+
+class PublicRoomUnitPhotoView(APIView):
+    """Streams an uploaded physical room image stored as a validated data URI."""
+
+    authentication_classes = []
+    permission_classes = [HasCapability("lodging")]
+
+    @extend_schema(
+        responses={
+            (200, "image/jpeg"): bytes,
+            (200, "image/png"): bytes,
+            (200, "image/webp"): bytes,
+        }
+    )
+    def get(self, request: Request, room_id: UUID, index: int) -> HttpResponse:
+        tenant_id = (
+            get_active_tenant_id()
+            or getattr(request._request, "tenant_id", None)
+            or getattr(request, "tenant_id", None)
+        )
+        if not tenant_id or index < 0 or index >= 8:
+            raise NotFoundError("Photo not found.")
+        photo = room_unit_photo(str(tenant_id), room_id, index)
+        return _decode_data_uri_image(photo)
 
 
 class PublicDiningMenuView(APIView):

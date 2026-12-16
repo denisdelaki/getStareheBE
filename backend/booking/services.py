@@ -8,10 +8,13 @@ from uuid import UUID
 from django.apps import apps
 from django.db import transaction
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from booking.models import Booking
 from booking.selectors import check_room_availability
+from catalog.services import update_room_status
 from core.audit.services import record_audit_event
+from core.concurrency.optimistic import check_if_match
 from core.errors.catalog import (
     InvalidStateTransitionError,
     NotFoundError,
@@ -184,27 +187,52 @@ def create_booking(
         return booking
 
 
-def check_in_booking(
-    booking: Booking,
-    room_id: UUID | str,
-    actor_id: str | None = None,
+def _lock_booking(
+    tenant_id: UUID, booking_id: UUID, if_match: str | None, *, member_id: UUID | None = None
 ) -> Booking:
-    """
-    ADM-BKG-004: Performs guest check-in arrival ceremony:
-    - Assigns physical room unit from inventory.
-    - Transitions room status to 'occupied'.
-    - Transitions booking status to 'checked_in'.
-    """
+    rows = Booking.objects.select_for_update().filter(tenant_id=tenant_id, pk=booking_id)
+    if member_id is not None:
+        rows = rows.filter(member_id=member_id)
+    booking = rows.first()
+    if not booking:
+        raise NotFoundError("Booking not found.")
+    check_if_match(booking, if_match)
+    return cast(Booking, booking)
+
+
+def _link_digest(tenant_id: UUID, code: str) -> str:
+    normalized = code.replace("-", "").replace(" ", "").upper()
+    return salted_hmac(
+        "booking.stay-link", f"{tenant_id}:{normalized}", algorithm="sha256"
+    ).hexdigest()
+
+
+def _issue_code(booking: Booking) -> str:
+    code = "".join(secrets.choice("23456789ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(12))
+    booking.link_code_digest = _link_digest(booking.tenant_id, code)
+    booking.link_code_expires_at = timezone.now() + timedelta(minutes=30)
+    return f"{code[:4]}-{code[4:8]}-{code[8:]}"
+
+
+@transaction.atomic
+def check_in_booking(
+    tenant_id: UUID, booking_id: UUID, room_id: UUID, actor_id: UUID, if_match: str | None
+) -> tuple[Booking, str]:
+    booking = _lock_booking(tenant_id, booking_id, if_match)
     if booking.status not in ["confirmed", "pending_payment"]:
         raise InvalidStateTransitionError(
             detail=f"Cannot check in booking with status '{booking.status}'."
         )
 
     Room = _get_room_model()
-    room = Room.objects.filter(
-        tenant_id=booking.tenant_id,
-        id=room_id,
-    ).first()
+    room = (
+        Room.objects.select_for_update()
+        .filter(
+            tenant_id=booking.tenant_id,
+            id=room_id,
+        )
+        .first()
+    )
     if not room:
         raise NotFoundError(f"Physical room '{room_id}' not found.")
 
@@ -214,42 +242,169 @@ def check_in_booking(
             f"which does not match booking room type '{booking.room_type_id}'."
         )
 
-    if room.status not in ["available", "cleaning"]:
+    if (
+        room.status != "available"
+        or Booking.objects.filter(
+            tenant_id=tenant_id, assigned_room_id=room.id, status="checked_in"
+        ).exists()
+    ):
         raise InvalidStateTransitionError(
-            detail=f"Room '{room.room_number}' is currently '{room.status}' and cannot be assigned."
+            detail=f"Room '{room.room_number}' is not available. Refresh the room list."
         )
 
-    with transaction.atomic():
-        room.status = "occupied"
-        room.version += 1
-        room.save(update_fields=["status", "version", "updated_at"])
+    booking.assigned_room = update_room_status(room, "occupied", actor_id=str(actor_id))
+    booking.status = "checked_in"
+    code = _issue_code(booking)
+    booking.version += 1
+    booking.save(
+        update_fields=[
+            "assigned_room",
+            "status",
+            "link_code_digest",
+            "link_code_expires_at",
+            "version",
+            "updated_at",
+        ]
+    )
 
-        booking.assigned_room = room
-        booking.status = "checked_in"
-        booking.version += 1
-        booking.save(update_fields=["assigned_room", "status", "version", "updated_at"])
+    _record_stay_change(booking, actor_id)
+    return booking, code
 
-        record_audit_event(
-            tenant_id=str(booking.tenant_id),
-            action="booking.checked_in",
-            user_id=actor_id,
-            resource_type="Booking",
-            resource_id=str(booking.id),
-            changes={
-                "room_id": str(room.id),
-                "room_number": room.room_number,
-                "new_status": "checked_in",
-            },
+
+def _record_stay_change(booking: Booking, actor_id: UUID) -> None:
+    room = booking.assigned_room
+    assert room is not None
+    action = f"booking.{booking.status}"
+    record_audit_event(
+        tenant_id=str(booking.tenant_id),
+        action=action,
+        user_id=str(actor_id),
+        resource_type="Booking",
+        resource_id=str(booking.id),
+        changes={
+            "room_id": str(room.id),
+            "room_number": room.room_number,
+            "new_status": booking.status,
+        },
+    )
+    enqueue_outbox_message(
+        tenant_id=str(booking.tenant_id),
+        event_type=action,
+        payload={
+            "booking_id": str(booking.id),
+            "reference": booking.reference,
+            "room_number": room.room_number,
+        },
+    )
+
+
+@transaction.atomic
+def replace_link_code(
+    tenant_id: UUID, booking_id: UUID, actor_id: UUID, if_match: str | None
+) -> tuple[Booking, str]:
+    booking = _lock_booking(tenant_id, booking_id, if_match)
+    if (
+        booking.status != "checked_in"
+        or booking.member_id
+        or not booking.assigned_room
+        or booking.assigned_room.tenant_id != tenant_id
+    ):
+        raise InvalidStateTransitionError("Only an unlinked, checked-in stay can receive a code.")
+    code = _issue_code(booking)
+    booking.version += 1
+    booking.save(
+        update_fields=["link_code_digest", "link_code_expires_at", "version", "updated_at"]
+    )
+    record_audit_event(
+        tenant_id=str(tenant_id),
+        user_id=str(actor_id),
+        action="booking.link_code_replaced",
+        resource_type="Booking",
+        resource_id=str(booking.id),
+    )
+    return booking, code
+
+
+@transaction.atomic
+def link_member_stay(tenant_id: UUID, member_id: UUID, code: str) -> Booking:
+    booking = (
+        Booking.objects.select_for_update(of=("self",))
+        .filter(
+            tenant_id=tenant_id,
+            status="checked_in",
+            member_id__isnull=True,
+            assigned_room__tenant_id=tenant_id,
+            link_code_digest=_link_digest(tenant_id, code),
         )
+        .first()
+    )
+    if (
+        not booking
+        or not booking.link_code_expires_at
+        or booking.link_code_expires_at <= timezone.now()
+    ):
+        raise ValidationError("Invalid or expired code. Ask the front desk for a new code.")
+    booking.member_id = member_id
+    booking.link_code_digest = None
+    booking.link_code_expires_at = None
+    booking.version += 1
+    booking.save(
+        update_fields=[
+            "member",
+            "link_code_digest",
+            "link_code_expires_at",
+            "version",
+            "updated_at",
+        ]
+    )
+    record_audit_event(
+        tenant_id=str(tenant_id),
+        user_id=str(member_id),
+        action="booking.member_linked",
+        resource_type="Booking",
+        resource_id=str(booking.id),
+    )
+    return cast(Booking, booking)
 
-        enqueue_outbox_message(
-            tenant_id=str(booking.tenant_id),
-            event_type="booking.checked_in",
-            payload={
-                "booking_id": str(booking.id),
-                "reference": booking.reference,
-                "room_number": room.room_number,
-            },
-        )
 
-        return booking
+@transaction.atomic
+def check_out_booking(
+    tenant_id: UUID, booking_id: UUID, actor_id: UUID, if_match: str | None, *, self_checkout: bool
+) -> Booking:
+    booking = _lock_booking(
+        tenant_id, booking_id, if_match, member_id=actor_id if self_checkout else None
+    )
+    if booking.status != "checked_in":
+        raise InvalidStateTransitionError("Only a checked-in stay can be checked out.")
+
+    room = (
+        _get_room_model()
+        .objects.select_for_update()
+        .filter(tenant_id=tenant_id, pk=booking.assigned_room_id, room_type_id=booking.room_type_id)
+        .first()
+    )
+    if not room or room.status in {"maintenance", "out_of_order"}:
+        raise InvalidStateTransitionError("The front desk must resolve the room assignment first.")
+    if (
+        Booking.objects.filter(tenant_id=tenant_id, assigned_room_id=room.id, status="checked_in")
+        .exclude(pk=booking.id)
+        .exists()
+    ):
+        raise InvalidStateTransitionError("Another stay is checked in to this room.")
+
+    booking.assigned_room = update_room_status(room, "cleaning", actor_id=str(actor_id))
+    booking.status = "checked_out"
+    booking.link_code_digest = None
+    booking.link_code_expires_at = None
+    booking.version += 1
+    booking.save(
+        update_fields=[
+            "status",
+            "link_code_digest",
+            "link_code_expires_at",
+            "version",
+            "updated_at",
+        ]
+    )
+    _record_stay_change(booking, actor_id)
+    return booking

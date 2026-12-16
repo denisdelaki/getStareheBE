@@ -3,11 +3,22 @@
 from typing import cast
 
 import pytest
+from django.test import RequestFactory
 from rest_framework import status
 
 from catalog.models import Room, RoomType
+from core.audit.models import AuditEvent
 from core.testing.client import TenantClient
+from identity.models import User
+from identity.services import create_session
 from tenants.models import Tenant
+
+ROOM_TYPES = "/api/v1/admin/rooms/types"
+ROOM_TYPE = {
+    "name": "Garden Suite",
+    "description": "Ground floor with a private terrace.",
+    "basePriceMinor": 875000,
+}
 
 
 @pytest.fixture
@@ -39,6 +50,95 @@ def hotel_room_unit(hotel_tenant: Tenant, hotel_room_type: RoomType) -> Room:
             notes="Garden facing unit",
         ),
     )
+
+
+@pytest.mark.django_db
+class TestAdminRoomTypes:
+    def test_create_unpublished_type_and_assign_it(
+        self, authenticated_admin_client: TenantClient, admin_user: User, hotel_tenant: Tenant
+    ) -> None:
+        client = authenticated_admin_client
+        response = client.post(ROOM_TYPES, {**ROOM_TYPE, "name": "  Garden Suite  "})
+        assert response.status_code == 201
+        data = response.json()
+        assert data["name"] == "Garden Suite"
+        assert data["description"] == ROOM_TYPE["description"]
+        assert data["slug"] == "garden-suite"
+        assert data["basePriceMinor"] == 875000 and data["priceDisplay"] == "KES 8,750/night"
+        assert data["isPublished"] is False
+        assert data["baseOccupancy"] == data["maxOccupancy"] == 2
+        assert response["ETag"] == '"1"'
+        page = client.get(ROOM_TYPES).json()
+        assert page["canCreate"] and page["items"] == [data]
+        assert client.get("/api/v1/public/rooms/garden-suite").status_code == 404
+        assert (
+            AuditEvent.objects.filter(
+                action="catalog.room_type.created",
+                tenant_id=hotel_tenant.id,
+                user_id=admin_user.id,
+                resource_id=data["id"],
+            ).count()
+            == 1
+        )
+        unit = client.post("/api/v1/admin/rooms", {"roomNumber": "202", "roomTypeId": data["id"]})
+        assert unit.status_code == 201
+        assert unit.json()["roomType"]["id"] == data["id"]
+        assert unit.json()["roomType"]["basePriceMinor"] == 875000
+
+    def test_tenant_scoped_creation_publication_and_assignment(
+        self, authenticated_admin_client: TenantClient, hotel_tenant: Tenant, other_tenant: Tenant
+    ) -> None:
+        client = authenticated_admin_client
+        other = RoomType.unscoped.create(
+            tenant_id=other_tenant.id,
+            name="Garden Suite",
+            slug="garden-suite",
+            base_price_minor=350000,
+        )
+        payload = {**ROOM_TYPE, "tenantId": str(other_tenant.id), "isPublished": True}
+        result = client.post(ROOM_TYPES, payload)
+        assert result.status_code == 201
+        created = result.json()
+        assert RoomType.unscoped.get(pk=created["id"]).tenant_id == hotel_tenant.id
+        assert client.get(ROOM_TYPES).json()["items"] == [created]
+        public = client.get("/api/v1/public/rooms/garden-suite").json()
+        assert public["id"] == created["id"] and public["description"] == ROOM_TYPE["description"]
+        duplicate = client.post(ROOM_TYPES, {**ROOM_TYPE, "name": "garden SUITE"})
+        assert duplicate.status_code == 409
+        assert client.post(ROOM_TYPES, {**ROOM_TYPE, "name": "Garden-Suite"}).status_code == 409
+        unit = client.post(
+            "/api/v1/admin/rooms", {"roomNumber": "203", "roomTypeId": str(other.id)}
+        )
+        assert unit.status_code == 404
+        assert not Room.unscoped.filter(tenant_id=hotel_tenant.id).exists()
+
+    def test_reject_invalid_type(self, authenticated_admin_client: TenantClient) -> None:
+        for change in (
+            {"name": "   "},
+            {"name": "A" * 256},
+            {"description": "   "},
+            {"basePriceMinor": 0},
+            {"basePriceMinor": -100},
+            {"basePriceMinor": 101},
+            {"basePriceMinor": 2**63},
+        ):
+            assert (
+                authenticated_admin_client.post(ROOM_TYPES, {**ROOM_TYPE, **change}).status_code
+                == 400
+            )
+        assert authenticated_admin_client.post(ROOM_TYPES, {"name": "Suite"}).status_code == 400
+        assert not RoomType.unscoped.exists()
+
+    def test_view_only_staff_cannot_create(
+        self, authenticated_admin_client: TenantClient, admin_user: User
+    ) -> None:
+        admin_user.role = "staff"
+        admin_user.save()
+        assert authenticated_admin_client.get(ROOM_TYPES).json()["canCreate"] is False
+        denied = authenticated_admin_client.post(ROOM_TYPES, ROOM_TYPE)
+        assert denied.status_code == 403
+        assert denied.json()["error"]["code"] == "PERMISSION_DENIED"
+        assert not RoomType.unscoped.exists()
 
 
 @pytest.mark.django_db
@@ -142,11 +242,6 @@ class TestAdminRoomInventory:
         rf: object,
     ) -> None:
         """Tenants without 'lodging' capability receive 403 CAPABILITY_DISABLED."""
-        from django.test import RequestFactory
-
-        from identity.models import User
-        from identity.services import create_session
-
         staff = User.objects.create_user(
             email="bistro.manager@talisman.com",
             password="BistroPassword123!",
@@ -168,3 +263,6 @@ class TestAdminRoomInventory:
         response = client.get("/api/v1/admin/rooms")
         assert response.status_code == status.HTTP_403_FORBIDDEN
         assert response.json()["error"]["code"] == "CAPABILITY_DISABLED"
+        denied = client.post(ROOM_TYPES, ROOM_TYPE)
+        assert denied.status_code == 403
+        assert denied.json()["error"]["code"] == "CAPABILITY_DISABLED"

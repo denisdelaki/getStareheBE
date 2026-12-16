@@ -17,6 +17,8 @@ from api.v1.public.views import (
     PublicPaymentStatusView,
     PublicRoomDetailView,
     PublicRoomsListView,
+    PublicRoomTypePhotoView,
+    PublicRoomUnitPhotoView,
     PublicSignedUploadView,
     PublicTableQrResolveView,
     PublicTableReservationCreateView,
@@ -28,6 +30,16 @@ urlpatterns = [
     path("tenant/config", PublicTenantConfigView.as_view(), name="public-tenant-config"),
     path("tenant/theme", PublicTenantThemeView.as_view(), name="public-tenant-theme"),
     path("rooms", PublicRoomsListView.as_view(), name="public-rooms-list"),
+    path(
+        "rooms/types/<uuid:room_type_id>/images/<int:index>",
+        PublicRoomTypePhotoView.as_view(),
+        name="public-room-type-photo",
+    ),
+    path(
+        "rooms/units/<uuid:room_id>/images/<int:index>",
+        PublicRoomUnitPhotoView.as_view(),
+        name="public-room-unit-photo",
+    ),
     path("rooms/<slug:slug>", PublicRoomDetailView.as_view(), name="public-room-detail"),
     path("experiences", PublicExperiencesListView.as_view(), name="public-experiences-list"),
     path(
