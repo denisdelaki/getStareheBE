@@ -12,7 +12,6 @@ from django.utils.crypto import salted_hmac
 
 from booking.models import Booking
 from booking.selectors import check_room_availability
-from catalog.services import update_room_status
 from core.audit.services import record_audit_event
 from core.concurrency.optimistic import check_if_match
 from core.errors.catalog import (
@@ -30,6 +29,23 @@ def _get_room_type_model() -> Any:
 
 def _get_room_model() -> Any:
     return apps.get_model("catalog", "Room")
+
+
+def _update_room_status(room: Any, new_status: str, actor_id: UUID) -> Any:
+    """Transitions room status without importing the catalog domain."""
+    old_status = room.status
+    room.status = new_status
+    room.version += 1
+    room.save(update_fields=["status", "version", "updated_at"])
+    record_audit_event(
+        tenant_id=str(room.tenant_id),
+        action="catalog.room.status_updated",
+        user_id=str(actor_id),
+        resource_type="Room",
+        resource_id=str(room.id),
+        changes={"old_status": old_status, "new_status": new_status, "version": room.version},
+    )
+    return room
 
 
 def create_booking(
@@ -252,7 +268,7 @@ def check_in_booking(
             detail=f"Room '{room.room_number}' is not available. Refresh the room list."
         )
 
-    booking.assigned_room = update_room_status(room, "occupied", actor_id=str(actor_id))
+    booking.assigned_room = _update_room_status(room, "occupied", actor_id)
     booking.status = "checked_in"
     code = _issue_code(booking)
     booking.version += 1
@@ -392,7 +408,7 @@ def check_out_booking(
     ):
         raise InvalidStateTransitionError("Another stay is checked in to this room.")
 
-    booking.assigned_room = update_room_status(room, "cleaning", actor_id=str(actor_id))
+    booking.assigned_room = _update_room_status(room, "cleaning", actor_id)
     booking.status = "checked_out"
     booking.link_code_digest = None
     booking.link_code_expires_at = None

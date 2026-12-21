@@ -64,6 +64,8 @@ jobs:
         run: uv run mypy backend
 
       - name: Run Import Linter (Architecture Contracts)
+        env:
+          PYTHONPATH: backend
         run: uv run lint-imports
 
       - name: Run Database Migrations
