@@ -65,6 +65,7 @@ class TenantResolutionMiddleware:
             or path.startswith("/api/redoc")
             or path.startswith("/api/v1/platform/")
             or path.startswith("/auth/platform/")
+            or path.startswith("/auth/member/social/callback/")
             or path.startswith("/webhooks/")
         ):
             set_active_tenant_id(None)

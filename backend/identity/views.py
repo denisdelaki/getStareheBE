@@ -3,6 +3,7 @@
 from typing import Any
 
 from django.db import IntegrityError
+from django.http import HttpResponse, HttpResponseRedirect
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -31,6 +32,9 @@ from identity.serializers import (
     ChangePasswordRequestSerializer,
     LoginRequestSerializer,
     MemberRegisterRequestSerializer,
+    SocialExchangeSerializer,
+    SocialStartResponseSerializer,
+    SocialStartSerializer,
 )
 from identity.services import (
     change_user_password,
@@ -42,6 +46,17 @@ from identity.services import (
     reset_rate_limit,
     revoke_session_by_token,
     verify_password,
+)
+from identity.social import (
+    SUPPORTED_SOCIAL_PROVIDERS,
+    SocialAuthError,
+    build_member_portal_url,
+    consume_social_grant,
+    consume_social_state,
+    create_social_authorization,
+    create_social_grant,
+    exchange_provider_code,
+    resolve_trusted_frontend_origin,
 )
 from tenants.models import Tenant
 
@@ -655,6 +670,284 @@ class PlatformSessionView(_CsrfBootstrapSessionView):
         )
         if session:
             set_csrf_cookie(res, request.COOKIES.get(CSRF_COOKIE_NAME) or generate_csrf_token())
+        return res
+
+
+# ---------------------------------------------------------------------------
+# Member Social OAuth (Google / Apple)
+# ---------------------------------------------------------------------------
+
+
+def _social_error_response(exc: SocialAuthError) -> Response:
+    return Response(
+        {
+            "error": {
+                "code": exc.code,
+                "message": exc.message,
+                "fields": [],
+                "traceId": get_active_trace_id(),
+            }
+        },
+        status=exc.status_code,
+    )
+
+
+class MemberSocialStartView(APIView):
+    """Initiates Google or Apple OAuth login/registration for a tenant member."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(responses={302: None, 503: dict})
+    def get(self, request: Request, provider: str | None = None) -> HttpResponse:
+        resolved_provider = (provider or request.GET.get("provider") or "").strip().lower()
+        return_url = request.GET.get("returnUrl")
+        tenant_id = getattr(request._request, "tenant_id", None)
+        if not tenant_id:
+            return Response(
+                {"error": {"code": "NOT_FOUND", "message": "Tenant not resolved for host."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        frontend_origin = resolve_trusted_frontend_origin(request._request, str(tenant_id))
+        wants_json = "application/json" in (request.headers.get("Accept") or "")
+
+        try:
+            auth_url = create_social_authorization(
+                provider=resolved_provider,
+                tenant_id=str(tenant_id),
+                frontend_origin=frontend_origin,
+                return_url=return_url,
+            )
+        except SocialAuthError as exc:
+            if wants_json:
+                return _social_error_response(exc)
+            error_slug = (
+                "provider_not_configured"
+                if exc.code == "PROVIDER_NOT_CONFIGURED"
+                else "social_auth_failed"
+            )
+            login_url = build_member_portal_url(
+                frontend_origin,
+                str(tenant_id),
+                "/login",
+                {"error": error_slug, "provider": resolved_provider},
+            )
+            return HttpResponseRedirect(login_url)
+
+        return HttpResponseRedirect(auth_url)
+
+    @extend_schema(
+        request=SocialStartSerializer,
+        responses={200: SocialStartResponseSerializer, 503: dict},
+    )
+    def post(self, request: Request, provider: str | None = None) -> Response:
+        tenant_id = getattr(request._request, "tenant_id", None)
+        if not tenant_id:
+            return Response(
+                {"error": {"code": "NOT_FOUND", "message": "Tenant not resolved for host."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        data = dict(request.data) if isinstance(request.data, dict) else {}
+        if provider and "provider" not in data:
+            data["provider"] = provider
+        serializer = SocialStartSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+
+        resolved_provider = serializer.validated_data["provider"]
+        frontend_origin = resolve_trusted_frontend_origin(request._request, str(tenant_id))
+
+        try:
+            auth_url = create_social_authorization(
+                provider=resolved_provider,
+                tenant_id=str(tenant_id),
+                frontend_origin=frontend_origin,
+                return_url=serializer.validated_data.get("returnUrl"),
+            )
+        except SocialAuthError as exc:
+            return _social_error_response(exc)
+
+        return Response(
+            {"provider": resolved_provider, "authorizationUrl": auth_url},
+            status=status.HTTP_200_OK,
+        )
+
+
+class MemberSocialCallbackView(APIView):
+    """Handles OAuth callback from Google (GET) or Apple (POST form_post)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(exclude=True)
+    def get(self, request: Request, provider: str) -> HttpResponse:
+        return self._handle_callback(request, provider.strip().lower(), request.GET)
+
+    @extend_schema(exclude=True)
+    def post(self, request: Request, provider: str) -> HttpResponse:
+        params = request.POST or request.data
+        return self._handle_callback(request, provider.strip().lower(), params)
+
+    def _handle_callback(self, request: Request, provider: str, params: Any) -> HttpResponse:
+        if provider not in SUPPORTED_SOCIAL_PROVIDERS:
+            return Response(
+                {"error": {"code": "INVALID_PROVIDER", "message": "Unsupported social provider."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        raw_state = str(params.get("state") or "")
+        provider_error = str(params.get("error") or "").strip()
+
+        try:
+            state_payload = consume_social_state(raw_state, provider)
+        except SocialAuthError as exc:
+            return _social_error_response(exc)
+
+        tenant_id = str(state_payload["tenant_id"])
+        frontend_origin = str(state_payload["frontend_origin"])
+        return_url = str(state_payload.get("return_url") or "/")
+
+        if provider_error:
+            err_code = (
+                "social_cancelled"
+                if provider_error in {"access_denied", "user_cancelled_authorize"}
+                else "social_auth_failed"
+            )
+            return HttpResponseRedirect(
+                build_member_portal_url(
+                    frontend_origin,
+                    tenant_id,
+                    "/login",
+                    {"error": err_code, "provider": provider},
+                )
+            )
+
+        try:
+            identity = exchange_provider_code(
+                provider=provider,
+                code=str(params.get("code") or ""),
+                state_payload=state_payload,
+                apple_user_json=params.get("user"),
+            )
+        except SocialAuthError as exc:
+            err_code = (
+                "email_not_verified" if exc.code == "EMAIL_NOT_VERIFIED" else "social_auth_failed"
+            )
+            return HttpResponseRedirect(
+                build_member_portal_url(
+                    frontend_origin,
+                    tenant_id,
+                    "/login",
+                    {"error": err_code, "provider": provider},
+                )
+            )
+
+        grant_code = create_social_grant(tenant_id=tenant_id, identity=identity)
+        callback_url = build_member_portal_url(
+            frontend_origin,
+            tenant_id,
+            "/auth/callback",
+            {"grantCode": grant_code, "returnUrl": return_url},
+        )
+        return HttpResponseRedirect(callback_url)
+
+
+class MemberSocialExchangeView(APIView):
+    """Exchanges a short-lived tenant-bound social grant code for a member cookie session."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        request=SocialExchangeSerializer,
+        responses={200: AuthSessionResponseSerializer, 401: dict, 403: dict},
+    )
+    def post(self, request: Request) -> Response:
+        tenant_id = getattr(request._request, "tenant_id", None)
+        if not tenant_id:
+            return Response(
+                {"error": {"code": "NOT_FOUND", "message": "Tenant not resolved for host."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = SocialExchangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            identity = consume_social_grant(
+                grant_code=serializer.validated_data["resolved_grant"],
+                tenant_id=str(tenant_id),
+            )
+        except SocialAuthError as exc:
+            return _social_error_response(exc)
+
+        tenant = Tenant.objects.filter(id=tenant_id).first()
+        if not tenant:
+            return Response(
+                {"error": {"code": "NOT_FOUND", "message": "Tenant not found."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        user = User.objects.filter(
+            tenant_id=tenant_id, audience="member", email=identity.email
+        ).first()
+
+        if user is None:
+            try:
+                user = User.objects.create_user(
+                    email=identity.email,
+                    password=None,
+                    audience="member",
+                    tenant=tenant,
+                    first_name=identity.first_name or "Member",
+                    last_name=identity.last_name,
+                    is_email_verified=identity.email_verified,
+                )
+            except IntegrityError:
+                user = User.objects.filter(
+                    tenant_id=tenant_id, audience="member", email=identity.email
+                ).first()
+            else:
+                from core.outbox.services import enqueue_outbox_message
+
+                enqueue_outbox_message(
+                    event_type="member.registered",
+                    payload={
+                        "user_id": str(user.id),
+                        "tenant_id": str(tenant_id),
+                        "email": user.email,
+                        "first_name": user.first_name,
+                        "provider": identity.provider,
+                    },
+                )
+
+        if not user or not user.is_active:
+            return _invalid_credentials_response()
+
+        if identity.email_verified and not user.is_email_verified:
+            user.is_email_verified = True
+            user.save(update_fields=["is_email_verified", "updated_at"])
+
+        session, raw_token, csrf_token = create_session(
+            user, audience="member", request=request._request
+        )
+        response_data = {
+            "user": {
+                "id": user.id,
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "phone": user.phone,
+                "audience": user.audience,
+                "tenant_id": user.tenant_id,
+            },
+            "idle_expires_at": session.idle_expires_at,
+            "absolute_expires_at": session.absolute_expires_at,
+        }
+        res = Response(response_data, status=status.HTTP_200_OK)
+        set_session_cookie(res, raw_token, audience="member")
+        set_csrf_cookie(res, csrf_token)
         return res
 
 

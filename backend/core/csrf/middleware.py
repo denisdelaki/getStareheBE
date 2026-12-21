@@ -46,9 +46,13 @@ class DynamicTenantCsrfMiddleware:
         if request.method in SAFE_METHODS:
             return self.get_response(request)
 
-        # Skip exempt endpoints (health probes, inbound webhooks)
+        # Skip exempt endpoints (health probes, inbound webhooks, OAuth provider callbacks)
         path = request.path_info
-        if path in EXEMPT_PATHS or path.startswith("/webhooks/"):
+        if (
+            path in EXEMPT_PATHS
+            or path.startswith("/webhooks/")
+            or path.startswith("/auth/member/social/callback/")
+        ):
             return self.get_response(request)
 
         # 1. Double-Submit Token Check (Header vs Cookie)

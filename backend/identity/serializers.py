@@ -65,3 +65,25 @@ class AuthSessionResponseSerializer(serializers.Serializer[Any]):
     user = AuthUserResponseSerializer()
     idle_expires_at = serializers.DateTimeField()
     absolute_expires_at = serializers.DateTimeField()
+
+
+class SocialStartSerializer(serializers.Serializer[Any]):
+    provider = serializers.ChoiceField(choices=["google", "apple"], required=True)
+    returnUrl = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+
+class SocialStartResponseSerializer(serializers.Serializer[Any]):
+    provider = serializers.ChoiceField(choices=["google", "apple"])
+    authorizationUrl = serializers.URLField()
+
+
+class SocialExchangeSerializer(serializers.Serializer[Any]):
+    grantCode = serializers.CharField(max_length=255, required=False, allow_blank=False)
+    code = serializers.CharField(max_length=255, required=False, allow_blank=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        grant = (attrs.get("grantCode") or attrs.get("code") or "").strip()
+        if not grant:
+            raise serializers.ValidationError({"grantCode": ["Grant code is required."]})
+        attrs["resolved_grant"] = grant
+        return attrs
