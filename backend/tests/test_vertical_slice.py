@@ -76,7 +76,7 @@ class TestPublicCatalogVerticalSlice:
         assert item["basePriceMinor"] == 1850000
         assert item["currency"] == "KES"
         assert "18,500" in item["priceDisplay"]
-        assert response.headers.get("Cache-Control") == "public, max-age=120"
+        assert response.headers.get("Cache-Control") == "no-cache"
 
     def test_dining_tenant_public_rooms_capability_disabled(
         self,

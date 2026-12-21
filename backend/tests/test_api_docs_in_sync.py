@@ -8,6 +8,7 @@ Fails CI if:
 import csv
 import os
 import re
+
 import pytest
 import yaml
 from django.urls import get_resolver
