@@ -1,10 +1,71 @@
-# Python-generated files
+# Environment & secret files (never commit real credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
+secrets/
+*credentials*.json
+*service-account*.json
+
+# Local databases & dumps
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*.db
+*.dump
+*.sql.gz
+*.bak
+
+# Django generated runtime files & logs
+backend/staticfiles/
+staticfiles/
+backend/media/
+media/
+*.log
+logs/
+celerybeat-schedule*
+
+# Python-generated files & build artifacts
 __pycache__/
-*.py[oc]
+*.py[cod]
+*$py.class
 build/
 dist/
 wheels/
-*.egg-info
+*.egg-info/
 
 # Virtual environments
-.venv
+.venv/
+venv/
+ENV/
+env/
+
+# Tooling, test & coverage caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
