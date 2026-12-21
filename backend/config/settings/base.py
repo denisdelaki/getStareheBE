@@ -14,7 +14,16 @@ env = environ.Env(
     REDIS_URL=(str, "redis://localhost:6379/0"),
     CELERY_BROKER_URL=(str, "redis://localhost:6379/1"),
     ALLOWED_HOSTS=(list, ["*"]),
-    PLATFORM_HOSTS_ALLOWLIST=(list, ["platform.getstarehe.com", "localhost", "127.0.0.1"]),
+    PLATFORM_HOSTS_ALLOWLIST=(
+        list,
+        [
+            "platform.getstarehe.com",
+            "getstarehebe.onrender.com",
+            "starehe-platform-admin.vercel.app",
+            "localhost",
+            "127.0.0.1",
+        ],
+    ),
     CORS_ALLOWED_ORIGINS=(list, []),
     CSRF_COOKIE_SECURE=(bool, True),
     TENANT_BASE_DOMAIN=(str, "getstarehe.com"),
@@ -255,6 +264,9 @@ CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_PATH = "/"
 CSRF_COOKIE_SECURE = env("CSRF_COOKIE_SECURE")
 PLATFORM_HOSTS_ALLOWLIST = env("PLATFORM_HOSTS_ALLOWLIST")
+for _platform_host in ("getstarehebe.onrender.com", "starehe-platform-admin.vercel.app"):
+    if _platform_host not in PLATFORM_HOSTS_ALLOWLIST:
+        PLATFORM_HOSTS_ALLOWLIST.append(_platform_host)
 TENANT_BASE_DOMAIN = env("TENANT_BASE_DOMAIN")
 TENANT_ID_ROUTING_ENABLED = env("TENANT_ID_ROUTING_ENABLED")
 TENANT_PATH_PREFIX = env("TENANT_PATH_PREFIX")
