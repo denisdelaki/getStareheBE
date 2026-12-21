@@ -95,6 +95,14 @@ class TenantResolutionMiddleware:
             if tenant_info is None:
                 tenant_info = self._get_tenant_info(host)
                 if tenant_info is None:
+                    if (
+                        getattr(settings, "TENANT_ID_ROUTING_ENABLED", False)
+                        and host in self._get_shared_tenant_hosts()
+                    ):
+                        return self._not_found_response(
+                            f"Tenant context is required for shared host '{host}'. "
+                            "Use /t/<tenantId> or provide X-Tenant-Id / X-Tenant-Slug."
+                        )
                     return self._not_found_response(f"Unknown tenant domain: '{host}'.")
 
         tenant_id, tenant_status = tenant_info

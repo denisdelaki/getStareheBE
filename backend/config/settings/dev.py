@@ -19,13 +19,40 @@ CORS_ALLOW_CREDENTIALS = True
 CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", default=False)  # noqa: F405
 PLATFORM_HOSTS_ALLOWLIST = env.list(  # noqa: F405
     "PLATFORM_HOSTS_ALLOWLIST",
-    default=["platform.getstarehe.com", "localhost", "127.0.0.1"],
+    default=[
+        "platform.getstarehe.com",
+        "getstarehebe.onrender.com",
+        "starehe-platform-admin.vercel.app",
+        "localhost",
+        "127.0.0.1",
+    ],
 )
+for _platform_host in ("getstarehebe.onrender.com", "starehe-platform-admin.vercel.app"):
+    if _platform_host not in PLATFORM_HOSTS_ALLOWLIST:
+        PLATFORM_HOSTS_ALLOWLIST.append(_platform_host)
 
 # Development tenant URL routing via /t/<tenantId> across public (4200), member (4201), admin (4202)
 TENANT_ID_ROUTING_ENABLED = env.bool("TENANT_ID_ROUTING_ENABLED", default=True)  # noqa: F405
 TENANT_PATH_PREFIX = env("TENANT_PATH_PREFIX", default="/t")  # noqa: F405
-SHARED_TENANT_HOSTS = env.list("SHARED_TENANT_HOSTS", default=["localhost", "127.0.0.1"])  # noqa: F405
+SHARED_TENANT_HOSTS = env.list(  # noqa: F405
+    "SHARED_TENANT_HOSTS",
+    default=[
+        "localhost",
+        "127.0.0.1",
+        "getstarehebe.onrender.com",
+        "starehe-public-site.vercel.app",
+        "starehe-member-portal-zeta.vercel.app",
+        "starehe-admin-dashboard.vercel.app",
+    ],
+)
+for _shared_host in (
+    "getstarehebe.onrender.com",
+    "starehe-public-site.vercel.app",
+    "starehe-member-portal-zeta.vercel.app",
+    "starehe-admin-dashboard.vercel.app",
+):
+    if _shared_host not in SHARED_TENANT_HOSTS:
+        SHARED_TENANT_HOSTS.append(_shared_host)
 TENANT_DEV_PUBLIC_BASE_URL = env("TENANT_DEV_PUBLIC_BASE_URL", default="http://localhost:4200")  # noqa: F405
 TENANT_DEV_MEMBER_BASE_URL = env("TENANT_DEV_MEMBER_BASE_URL", default="http://localhost:4201")  # noqa: F405
 TENANT_DEV_ADMIN_BASE_URL = env("TENANT_DEV_ADMIN_BASE_URL", default="http://localhost:4202")  # noqa: F405

@@ -5,6 +5,7 @@ from .base import *  # noqa: F403
 DEBUG = False
 
 # Strict production security flags
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
@@ -51,10 +52,36 @@ for _origin in _RENDER_VERCEL_ORIGINS:
 
 CORS_ALLOW_CREDENTIALS = True
 
-TENANT_ID_ROUTING_ENABLED = False
+_SHARED_TENANT_APP_HOSTS = [
+    "getstarehebe.onrender.com",
+    "starehe-public-site.vercel.app",
+    "starehe-member-portal-zeta.vercel.app",
+    "starehe-admin-dashboard.vercel.app",
+]
+
+TENANT_ID_ROUTING_ENABLED = env.bool("TENANT_ID_ROUTING_ENABLED", default=True)  # noqa: F405
 TENANT_DEV_DOMAIN_ENABLED = False
 ALLOW_DEV_ORIGIN_TENANT_FALLBACK = False
-SHARED_TENANT_HOSTS = []
+SHARED_TENANT_HOSTS = env.list(  # noqa: F405
+    "SHARED_TENANT_HOSTS",
+    default=list(_SHARED_TENANT_APP_HOSTS),
+)
+for _shared_host in _SHARED_TENANT_APP_HOSTS:
+    if _shared_host not in SHARED_TENANT_HOSTS:
+        SHARED_TENANT_HOSTS.append(_shared_host)
+
+TENANT_DEV_PUBLIC_BASE_URL = env(  # noqa: F405
+    "TENANT_DEV_PUBLIC_BASE_URL",
+    default="https://starehe-public-site.vercel.app",
+)
+TENANT_DEV_MEMBER_BASE_URL = env(  # noqa: F405
+    "TENANT_DEV_MEMBER_BASE_URL",
+    default="https://starehe-member-portal-zeta.vercel.app",
+)
+TENANT_DEV_ADMIN_BASE_URL = env(  # noqa: F405
+    "TENANT_DEV_ADMIN_BASE_URL",
+    default="https://starehe-admin-dashboard.vercel.app",
+)
 PLATFORM_HOSTS_ALLOWLIST = env.list(  # noqa: F405
     "PLATFORM_HOSTS_ALLOWLIST",
     default=[
