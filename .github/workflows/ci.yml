@@ -80,7 +80,9 @@ jobs:
           DJANGO_SETTINGS_MODULE: config.settings.test
           DATABASE_URL: postgres://starehe_app:starehe_app_pass@localhost:5432/starehe_db
           REDIS_URL: redis://localhost:6379/0
-        run: uv run pytest backend --cov=backend --cov-report=term-missing
+        run: |
+          uv run coverage run -m pytest backend
+          uv run coverage report -m
 
       - name: Check Deployment Settings
         env:
