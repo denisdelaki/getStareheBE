@@ -16,6 +16,7 @@ def clean_ctx() -> Generator[None, None, None]:
     clear_context()
 
 
+@pytest.mark.django_db
 def test_tenant_task_binds_and_cleans_up_context() -> None:
     task_tenant_id = str(uuid.uuid4())
     captured_tenant_id = None
