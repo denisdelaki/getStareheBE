@@ -121,7 +121,9 @@ def summarize_room_type_status(obj: Any) -> dict[str, Any]:
 
     return {
         "status": current_status,
-        "statusDisplay": ROOM_STATUS_DISPLAY.get(current_status, current_status.replace("_", " ").title()),
+        "statusDisplay": ROOM_STATUS_DISPLAY.get(
+            current_status, current_status.replace("_", " ").title()
+        ),
         "availableUnits": available_units,
         "occupiedUnits": occupied_units,
         "totalUnits": total_units,
@@ -131,7 +133,9 @@ def summarize_room_type_status(obj: Any) -> dict[str, Any]:
                 "roomNumber": r.room_number,
                 "floor": r.floor,
                 "status": r.status,
-                "statusDisplay": ROOM_STATUS_DISPLAY.get(r.status, r.status.replace("_", " ").title()),
+                "statusDisplay": ROOM_STATUS_DISPLAY.get(
+                    r.status, r.status.replace("_", " ").title()
+                ),
                 "images": format_room_unit_image_urls(r),
             }
             for r in units

@@ -10,7 +10,7 @@ from catalog.models import Experience, ExperienceBooking, Room, RoomType
 
 
 def list_published_rooms(tenant_id: UUID | str) -> QuerySet[RoomType]:
-    """Retrieves published room types (with physical room units prefetched) for the active tenant."""
+    """Retrieves published room types with prefetched room units for the active tenant."""
     return (
         RoomType.objects.prefetch_related("rooms")
         .filter(
