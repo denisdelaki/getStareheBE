@@ -269,6 +269,8 @@ TENANT_DEV_SCHEME = env("TENANT_DEV_SCHEME")
 ALLOW_DEV_ORIGIN_TENANT_FALLBACK = False
 
 # CORS headers required by Angular / SPA clients
+CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
     *default_headers,
     "x-xsrf-token",
