@@ -36,7 +36,8 @@ def request_experience(
     )
     if not created:
         raise ConflictError("You already requested this experience at that time.")
-    return booking
+    result: ExperienceBooking = booking
+    return result
 
 
 @transaction.atomic
@@ -216,15 +217,11 @@ def update_room(
         if (
             room_number
             and room_number != room.room_number
-            and Room.objects.filter(
-                tenant_id=room.tenant_id, room_number=room_number
-            )
+            and Room.objects.filter(tenant_id=room.tenant_id, room_number=room_number)
             .exclude(pk=room.pk)
             .exists()
         ):
-            raise ConflictError(
-                f"Room number '{room_number}' already exists at this property."
-            )
+            raise ConflictError(f"Room number '{room_number}' already exists at this property.")
 
         fields = [
             "room_type_id",

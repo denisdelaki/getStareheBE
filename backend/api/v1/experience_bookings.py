@@ -1,6 +1,6 @@
 """Service visits: member requests, staff fulfillment and verified public reviews."""
 
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from django.db.models import Avg, Count, QuerySet
@@ -19,6 +19,14 @@ from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability, HasPermission, IsAudience
 from core.tenancy.context import get_active_tenant_id
 from identity.authentication import AdminSessionAuthentication, MemberSessionAuthentication
+from identity.models import User
+
+
+def _require_tenant_user(request: Request) -> tuple[User, UUID]:
+    user = cast(User, request.user)
+    if user.tenant_id is None:
+        raise NotFoundError("User has no associated tenant.")
+    return user, user.tenant_id
 
 
 class RequestVisitSerializer(serializers.Serializer[Any]):
@@ -100,17 +108,17 @@ class MemberExperienceBookingsView(APIView):
 
     @extend_schema(responses=MemberVisitPageSerializer)
     def get(self, request: Request) -> Response:
-        rows = experience_bookings(request.user.tenant_id).filter(member_id=request.user.id)
+        user, tenant_id = _require_tenant_user(request)
+        rows = experience_bookings(tenant_id).filter(member_id=user.id)
         return booking_page(request, rows, MemberBookingSerializer)
 
     @extend_schema(request=RequestVisitSerializer, responses={201: MemberBookingSerializer})
     def post(self, request: Request) -> Response:
+        user, tenant_id = _require_tenant_user(request)
         payload = RequestVisitSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         data = payload.validated_data
-        booking = request_experience(
-            request.user.tenant_id, request.user.id, data["experienceId"], data["startsAt"]
-        )
+        booking = request_experience(tenant_id, user.id, data["experienceId"], data["startsAt"])
         return Response(MemberBookingSerializer(booking).data, status=201)
 
 
@@ -120,11 +128,10 @@ class MemberExperienceReviewView(APIView):
 
     @extend_schema(request=ReviewSerializer, responses=MemberBookingSerializer)
     def put(self, request: Request, booking_id: UUID) -> Response:
+        user, tenant_id = _require_tenant_user(request)
         payload = ReviewSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
-        booking = review_experience(
-            request.user.tenant_id, request.user.id, booking_id, **payload.validated_data
-        )
+        booking = review_experience(tenant_id, user.id, booking_id, **payload.validated_data)
         return Response(MemberBookingSerializer(booking).data)
 
 
@@ -139,9 +146,8 @@ class StaffExperienceBookingsView(APIView):
 
     @extend_schema(responses=StaffVisitPageSerializer)
     def get(self, request: Request) -> Response:
-        rows = experience_bookings(request.user.tenant_id).filter(
-            status__in=["requested", "confirmed"]
-        )
+        _, tenant_id = _require_tenant_user(request)
+        rows = experience_bookings(tenant_id).filter(status__in=["requested", "confirmed"])
         return booking_page(request, rows, StaffBookingSerializer)
 
 
@@ -156,10 +162,11 @@ class StaffExperienceBookingStatusView(APIView):
 
     @extend_schema(request=VisitStatusSerializer, responses=StaffBookingSerializer)
     def patch(self, request: Request, booking_id: UUID) -> Response:
+        user, tenant_id = _require_tenant_user(request)
         payload = VisitStatusSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         booking = change_experience_booking(
-            request.user.tenant_id, request.user.id, booking_id, payload.validated_data["status"]
+            tenant_id, user.id, booking_id, payload.validated_data["status"]
         )
         return Response(StaffBookingSerializer(booking).data)
 

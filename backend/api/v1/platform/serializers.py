@@ -228,7 +228,11 @@ class PlatformTenantDetailSerializer(serializers.Serializer[Any]):
         for d in obj.domains.all():
             is_dev_host = d.host.lower().endswith(f".{dev_base_domain}")
             if dev_enabled and is_dev_host:
-                domain_url = f"{dev_scheme}://{d.host}:{dev_port}" if dev_port else f"{dev_scheme}://{d.host}"
+                domain_url = (
+                    f"{dev_scheme}://{d.host}:{dev_port}"
+                    if dev_port
+                    else f"{dev_scheme}://{d.host}"
+                )
             else:
                 domain_url = f"https://{d.host}"
             results.append(

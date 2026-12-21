@@ -139,7 +139,10 @@ class ImageCount(Func):
     def as_postgresql(
         self, compiler: Any, connection: Any, **extra_context: Any
     ) -> tuple[str, list[Any]]:
-        return self.as_sql(compiler, connection, function="jsonb_array_length", **extra_context)
+        sql, params = self.as_sql(
+            compiler, connection, function="jsonb_array_length", **extra_context
+        )
+        return sql, list(params)
 
 
 def list_published_experiences(
@@ -154,7 +157,7 @@ def list_published_experiences(
     )
     if category and category.strip().lower() not in ["all services", "all", ""]:
         qs = qs.filter(category__iexact=category.strip())
-    return qs.order_by("sort_order", "-created_at")
+    return cast(QuerySet[Experience], qs.order_by("sort_order", "-created_at"))
 
 
 def get_published_experience_by_slug(
@@ -165,7 +168,7 @@ def get_published_experience_by_slug(
     published = list_published_experiences(tenant_id)
     exp = published.filter(slug=slug_or_id).first()
     if exp:
-        return cast(Experience, exp)
+        return exp
 
     try:
         experience_id = UUID(slug_or_id)
@@ -175,11 +178,12 @@ def get_published_experience_by_slug(
 
 
 def published_photo(tenant_id: str, experience_id: UUID, index: int) -> str | None:
-    return (
-        list_published_experiences(tenant_id)
-        .filter(id=experience_id, image_count__gt=index)
+    qs: Any = list_published_experiences(tenant_id)
+    return cast(
+        str | None,
+        qs.filter(id=experience_id, image_count__gt=index)
         .values_list(KeyTextTransform(str(index), "images"), flat=True)
-        .first()
+        .first(),
     )
 
 
@@ -201,7 +205,7 @@ def list_admin_services(
     qs = Experience.objects.defer("images").filter(tenant_id=tenant_id)
     if category and category.strip().lower() not in ["all services", "all", ""]:
         qs = qs.filter(category__iexact=category.strip())
-    return qs.order_by("sort_order", "-created_at")
+    return cast(QuerySet[Experience], qs.order_by("sort_order", "-created_at"))
 
 
 def get_service_by_id(
@@ -209,8 +213,12 @@ def get_service_by_id(
     service_id: UUID | str,
 ) -> Experience | None:
     """Retrieves single service/experience offering by UUID for active tenant."""
-    exp = Experience.objects.defer("images").filter(
-        tenant_id=tenant_id,
-        id=service_id,
-    ).first()
+    exp = (
+        Experience.objects.defer("images")
+        .filter(
+            tenant_id=tenant_id,
+            id=service_id,
+        )
+        .first()
+    )
     return cast(Experience, exp) if exp else None

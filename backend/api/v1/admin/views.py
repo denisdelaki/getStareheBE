@@ -3,7 +3,7 @@
 import re
 from datetime import date, timedelta
 from io import BytesIO
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 from django.conf import settings
@@ -119,14 +119,15 @@ class AdminRoomTypesListView(APIView):
 
     def get_permissions(self) -> list[BasePermission]:
         permission = "catalog.write" if self.request.method == "POST" else "catalog.view"
-        return [*super().get_permissions(), HasPermission(permission)()]
+        return cast(list[BasePermission], [*super().get_permissions(), HasPermission(permission)()])
 
     @extend_schema(
         summary="List Admin Room Types",
         responses={200: AdminRoomTypePageSerializer},
     )
     def get(self, request: Request) -> Response:
-        tenant_id = getattr(request.user, "tenant_id", None)
+        user = cast(User, request.user)
+        tenant_id = user.tenant_id
         if not tenant_id:
             raise NotFoundError("Staff user has no associated tenant.")
 
@@ -136,7 +137,7 @@ class AdminRoomTypesListView(APIView):
 
         serializer = AdminRoomTypeSerializer(page, many=True)
         response = paginator.get_paginated_response(serializer.data)
-        response.data["canCreate"] = "catalog.write" in request.user.permissions
+        response.data["canCreate"] = "catalog.write" in user.permissions
         response["Cache-Control"] = "private, no-store"
         return response
 
@@ -146,13 +147,14 @@ class AdminRoomTypesListView(APIView):
         responses={201: AdminRoomTypeSerializer},
     )
     def post(self, request: Request) -> Response:
-        tenant_id = request.user.tenant_id
+        user = cast(User, request.user)
+        tenant_id = user.tenant_id
         if not tenant_id:
             raise NotFoundError("Staff user has no associated tenant.")
 
         serializer = AdminRoomTypeCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        room_type = create_room_type(tenant_id, serializer.validated_data, str(request.user.id))
+        room_type = create_room_type(tenant_id, serializer.validated_data, str(user.id))
         response = Response(AdminRoomTypeSerializer(room_type).data, status=status.HTTP_201_CREATED)
         response["ETag"] = room_type.get_etag()
         return response
@@ -170,7 +172,7 @@ class AdminRoomTypeDetailView(APIView):
 
     def get_permissions(self) -> list[BasePermission]:
         permission = "catalog.view" if self.request.method == "GET" else "catalog.write"
-        return [*super().get_permissions(), HasPermission(permission)()]
+        return cast(list[BasePermission], [*super().get_permissions(), HasPermission(permission)()])
 
     @extend_schema(
         summary="Get Admin Room Type",
@@ -680,13 +682,16 @@ class AdminStayActionView(APIView):
 class AdminBookingCheckInView(AdminStayActionView):
     @extend_schema(request=AdminBookingCheckInSerializer, responses=AdminStayCodeSerializer)
     def post(self, request: Request, id: UUID) -> Response:
+        user = cast(User, request.user)
+        if user.tenant_id is None:
+            raise NotFoundError("Staff user has no associated tenant.")
         serializer = AdminBookingCheckInSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         booking, code = check_in_booking(
-            request.user.tenant_id,
+            user.tenant_id,
             id,
             serializer.validated_data["room_id"],
-            request.user.id,
+            user.id,
             request.headers.get("If-Match"),
         )
         return self.result(booking, code)
@@ -695,8 +700,11 @@ class AdminBookingCheckInView(AdminStayActionView):
 class AdminBookingLinkCodeView(AdminStayActionView):
     @extend_schema(request=None, responses=AdminStayCodeSerializer)
     def post(self, request: Request, id: UUID) -> Response:
+        user = cast(User, request.user)
+        if user.tenant_id is None:
+            raise NotFoundError("Staff user has no associated tenant.")
         booking, code = replace_link_code(
-            request.user.tenant_id, id, request.user.id, request.headers.get("If-Match")
+            user.tenant_id, id, user.id, request.headers.get("If-Match")
         )
         return self.result(booking, code)
 
@@ -704,10 +712,13 @@ class AdminBookingLinkCodeView(AdminStayActionView):
 class AdminBookingCheckOutView(AdminStayActionView):
     @extend_schema(request=None, responses=AdminStayChangeSerializer)
     def post(self, request: Request, id: UUID) -> Response:
+        user = cast(User, request.user)
+        if user.tenant_id is None:
+            raise NotFoundError("Staff user has no associated tenant.")
         booking = check_out_booking(
-            request.user.tenant_id,
+            user.tenant_id,
             id,
-            request.user.id,
+            user.id,
             request.headers.get("If-Match"),
             self_checkout=False,
         )
@@ -1324,11 +1335,7 @@ class AdminGuestsListView(APIView):
             email_key = member.email.lower()
             full_name = f"{member.first_name} {member.last_name}".strip() or member.email
             prefs_dict = member.preferences if isinstance(member.preferences, dict) else {}
-            prefs_parts = [
-                f"{k}: {v}"
-                for k, v in prefs_dict.items()
-                if v not in (None, "", False)
-            ]
+            prefs_parts = [f"{k}: {v}" for k, v in prefs_dict.items() if v not in (None, "", False)]
             guests_by_email[email_key] = {
                 "id": str(member.id),
                 "name": full_name,

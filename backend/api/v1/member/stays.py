@@ -1,6 +1,6 @@
 """Member access to stays linked at the front desk."""
 
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from drf_spectacular.utils import extend_schema
@@ -12,10 +12,19 @@ from rest_framework.views import APIView
 
 from booking.models import Booking
 from booking.services import check_out_booking, link_member_stay
+from core.errors.catalog import NotFoundError
 from core.pagination.cursor import Base64CursorPagination
 from core.permissions.classes import HasCapability, IsAudience
 from core.throttling.rates import SensitiveActionThrottle
 from identity.authentication import MemberSessionAuthentication
+from identity.models import User
+
+
+def _require_member_tenant(request: Request) -> tuple[User, UUID]:
+    user = cast(User, request.user)
+    if user.tenant_id is None:
+        raise NotFoundError("Member user has no associated tenant.")
+    return user, user.tenant_id
 
 
 class MemberStaySerializer(serializers.Serializer[Any]):
@@ -62,8 +71,9 @@ class MemberStayView(APIView):
 class MemberStaysView(MemberStayView):
     @extend_schema(responses=MemberStayPageSerializer)
     def get(self, request: Request) -> Response:
+        user, tenant_id = _require_member_tenant(request)
         rows = Booking.objects.select_related("assigned_room").filter(
-            tenant_id=request.user.tenant_id, member_id=request.user.id
+            tenant_id=tenant_id, member_id=user.id
         )
         paginator = Base64CursorPagination()
         page = paginator.paginate_queryset(rows, request)
@@ -77,11 +87,10 @@ class MemberLinkStayView(MemberStayView):
 
     @extend_schema(request=LinkStaySerializer, responses=MemberStaySerializer)
     def post(self, request: Request) -> Response:
+        user, tenant_id = _require_member_tenant(request)
         serializer = LinkStaySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        booking = link_member_stay(
-            request.user.tenant_id, request.user.id, serializer.validated_data["code"]
-        )
+        booking = link_member_stay(tenant_id, user.id, serializer.validated_data["code"])
         return self.result(booking)
 
 
@@ -90,10 +99,11 @@ class MemberCheckOutView(MemberStayView):
 
     @extend_schema(request=None, responses=MemberStaySerializer)
     def post(self, request: Request, id: UUID) -> Response:
+        user, tenant_id = _require_member_tenant(request)
         booking = check_out_booking(
-            request.user.tenant_id,
+            tenant_id,
             id,
-            request.user.id,
+            user.id,
             request.headers.get("If-Match"),
             self_checkout=True,
         )

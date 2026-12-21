@@ -129,10 +129,7 @@ def get_admin_payments_summary(tenant_id: UUID | str) -> dict[str, Any]:
         else 0.0
     )
 
-    first_currency = (
-        base_qs.values_list("currency", flat=True).first()
-        or "KES"
-    )
+    first_currency = base_qs.values_list("currency", flat=True).first() or "KES"
 
     return {
         "currency": first_currency,
@@ -200,9 +197,11 @@ def enrich_payments_for_admin(
             )
 
         raw_method = (tx.payment_method or tx.gateway or "").lower()
-        method_label = _METHOD_LABELS.get(raw_method) or _METHOD_LABELS.get(
-            (tx.gateway or "").lower()
-        ) or (tx.payment_method or tx.gateway or "Payment").replace("_", " ").title()
+        method_label = (
+            _METHOD_LABELS.get(raw_method)
+            or _METHOD_LABELS.get((tx.gateway or "").lower())
+            or (tx.payment_method or tx.gateway or "Payment").replace("_", " ").title()
+        )
 
         display_status_map = {
             "succeeded": "Paid",

@@ -403,11 +403,7 @@ class AdminLoginView(APIView):
 
         tenant_id = getattr(request._request, "tenant_id", None)
         admin_qs = User.objects.filter(audience="admin", email=identifier, is_active=True)
-        user = (
-            admin_qs.filter(tenant_id=tenant_id).first()
-            if tenant_id
-            else admin_qs.first()
-        )
+        user = admin_qs.filter(tenant_id=tenant_id).first() if tenant_id else admin_qs.first()
 
         if not user or not user.password:
             dummy_password_check()

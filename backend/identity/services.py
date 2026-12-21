@@ -142,11 +142,7 @@ def reset_tenant_admin_password(
 
     if admin_user is None:
         cfg = getattr(tenant, "config", None)
-        owner_email = (
-            cfg.config.get("ownerEmail")
-            if cfg and isinstance(cfg.config, dict)
-            else None
-        )
+        owner_email = cfg.config.get("ownerEmail") if cfg and isinstance(cfg.config, dict) else None
         return provision_tenant_admin(
             tenant=tenant,
             email=str(owner_email) if owner_email else None,

@@ -109,7 +109,7 @@ class AdminRoomTypeSerializer(serializers.Serializer[Any]):
         if cached is None:
             cached = summarize_room_type_status(obj)
             setattr(obj, cache_attr, cached)
-        return cached  # type: ignore[no-any-return]
+        return dict(cached)
 
     def get_priceDisplay(self, obj: Any) -> str:
         minor = getattr(obj, "base_price_minor", 0)
@@ -190,9 +190,7 @@ class AdminRoomTypeUpdateSerializer(serializers.Serializer[Any]):
     maxOccupancy = serializers.IntegerField(
         source="max_occupancy", required=False, min_value=1, max_value=20
     )
-    amenities = serializers.ListField(
-        child=serializers.CharField(max_length=100), required=False
-    )
+    amenities = serializers.ListField(child=serializers.CharField(max_length=100), required=False)
     images = serializers.ListField(
         child=serializers.CharField(max_length=MAX_BASE64_CHAR_LEN),
         required=False,

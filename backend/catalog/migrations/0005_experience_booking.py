@@ -8,34 +8,98 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('catalog', '0004_experience_images'),
+        ("catalog", "0004_experience_images"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='ExperienceBooking',
+            name="ExperienceBooking",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('tenant_id', models.UUIDField(db_index=True, editable=False)),
-                ('version', models.PositiveIntegerField(default=1)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('starts_at', models.DateTimeField()),
-                ('status', models.CharField(choices=[('requested', 'Requested'), ('confirmed', 'Confirmed'), ('completed', 'Completed'), ('cancelled', 'Cancelled')], default='requested', max_length=12)),
-                ('completed_at', models.DateTimeField(null=True)),
-                ('rating', models.PositiveSmallIntegerField(null=True)),
-                ('comment', models.CharField(blank=True, default='', max_length=1500)),
-                ('reviewed_at', models.DateTimeField(null=True)),
-                ('experience', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='catalog.experience')),
-                ('member', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("tenant_id", models.UUIDField(db_index=True, editable=False)),
+                ("version", models.PositiveIntegerField(default=1)),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("starts_at", models.DateTimeField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("requested", "Requested"),
+                            ("confirmed", "Confirmed"),
+                            ("completed", "Completed"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        default="requested",
+                        max_length=12,
+                    ),
+                ),
+                ("completed_at", models.DateTimeField(null=True)),
+                ("rating", models.PositiveSmallIntegerField(null=True)),
+                ("comment", models.CharField(blank=True, default="", max_length=1500)),
+                ("reviewed_at", models.DateTimeField(null=True)),
+                (
+                    "experience",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="catalog.experience"
+                    ),
+                ),
+                (
+                    "member",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
             ],
             options={
-                'db_table': 'catalog_experience_bookings',
-                'indexes': [models.Index(fields=['tenant_id', 'status', 'starts_at'], name='catalog_exp_tenant__3fab6e_idx'), models.Index(fields=['tenant_id', 'member', '-created_at'], name='catalog_exp_tenant__bc545d_idx'), models.Index(fields=['tenant_id', 'experience', '-reviewed_at'], name='catalog_exp_tenant__39fcc3_idx')],
-                'constraints': [models.UniqueConstraint(condition=models.Q(('status', 'cancelled'), _negated=True), fields=('tenant_id', 'member', 'experience', 'starts_at'), name='unique_active_experience_request'), models.CheckConstraint(condition=models.Q(models.Q(('comment', ''), ('rating__isnull', True), ('reviewed_at__isnull', True)), models.Q(('completed_at__isnull', False), ('rating__isnull', False), ('rating__range', (1, 5)), ('reviewed_at__isnull', False), ('status', 'completed'), models.Q(('comment', ''), _negated=True)), _connector='OR'), name='experience_reviews_require_completion')],
+                "db_table": "catalog_experience_bookings",
+                "indexes": [
+                    models.Index(
+                        fields=["tenant_id", "status", "starts_at"],
+                        name="catalog_exp_tenant__3fab6e_idx",
+                    ),
+                    models.Index(
+                        fields=["tenant_id", "member", "-created_at"],
+                        name="catalog_exp_tenant__bc545d_idx",
+                    ),
+                    models.Index(
+                        fields=["tenant_id", "experience", "-reviewed_at"],
+                        name="catalog_exp_tenant__39fcc3_idx",
+                    ),
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        condition=models.Q(("status", "cancelled"), _negated=True),
+                        fields=("tenant_id", "member", "experience", "starts_at"),
+                        name="unique_active_experience_request",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(
+                                ("comment", ""),
+                                ("rating__isnull", True),
+                                ("reviewed_at__isnull", True),
+                            ),
+                            models.Q(
+                                ("completed_at__isnull", False),
+                                ("rating__isnull", False),
+                                ("rating__range", (1, 5)),
+                                ("reviewed_at__isnull", False),
+                                ("status", "completed"),
+                                models.Q(("comment", ""), _negated=True),
+                            ),
+                            _connector="OR",
+                        ),
+                        name="experience_reviews_require_completion",
+                    ),
+                ],
             },
         ),
     ]

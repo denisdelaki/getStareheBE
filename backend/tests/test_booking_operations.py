@@ -391,7 +391,7 @@ class TestBookingOperations:
 
 @pytest.fixture
 def stay(physical_room: Room, member_user: User) -> Booking:
-    return Booking.unscoped.create(
+    booking: Booking = Booking.unscoped.create(
         tenant_id=physical_room.tenant_id,
         reference="SH-CHECKOUT",
         access_token="public-stay-token",
@@ -406,6 +406,7 @@ def stay(physical_room: Room, member_user: User) -> Booking:
         guest_email=member_user.email,
         status="confirmed",
     )
+    return booking
 
 
 @pytest.fixture

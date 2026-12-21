@@ -233,7 +233,13 @@ class TestCuratedExperiences:
         assert exp_staff_client.get(ADMIN_VISITS).json()["items"] == []
         assert owner.get(MEMBER_VISITS).json()["items"][0]["canReview"]
         assert other.put(review, content).status_code == 404
-        for changes in [{"rating": 0}, {"rating": 6}, {"comment": " "}, {"comment": "x" * 1501}]:
+        invalid_changes: list[dict[str, object]] = [
+            {"rating": 0},
+            {"rating": 6},
+            {"comment": " "},
+            {"comment": "x" * 1501},
+        ]
+        for changes in invalid_changes:
             assert owner.put(review, {**content, **changes}).status_code == 400
         assert owner.put(review, content).status_code == 200
         page = exp_public_client.get(public).json()
@@ -493,9 +499,10 @@ class TestCuratedExperiences:
     def test_image_size_limit(self) -> None:
         prefix = b"\x89PNG\r\n\x1a\n"
         for size, valid in ((10 * 1024 * 1024, True), (10 * 1024 * 1024 + 1, False)):
-            image = "data:image/png;base64," + base64.b64encode(
-                prefix + b"\x00" * (size - len(prefix))
-            ).decode()
+            image = (
+                "data:image/png;base64,"
+                + base64.b64encode(prefix + b"\x00" * (size - len(prefix))).decode()
+            )
             serializer = AdminServiceCreateSerializer(
                 data={"name": "Spa", "slug": "spa", "images": [image]}
             )
@@ -503,9 +510,10 @@ class TestCuratedExperiences:
 
     def test_ten_mib_image_can_be_uploaded(self, exp_staff_client: TenantClient) -> None:
         prefix = b"\x89PNG\r\n\x1a\n"
-        image = "data:image/png;base64," + base64.b64encode(
-            prefix + b"\x00" * (10 * 1024 * 1024 - len(prefix))
-        ).decode()
+        image = (
+            "data:image/png;base64,"
+            + base64.b64encode(prefix + b"\x00" * (10 * 1024 * 1024 - len(prefix))).decode()
+        )
         response = exp_staff_client.post(
             "/api/v1/admin/services",
             data={"name": "Spa", "slug": "spa-large", "images": [image]},
@@ -517,9 +525,9 @@ class TestCuratedExperiences:
 
     @override_settings(DATA_UPLOAD_MAX_MEMORY_SIZE=1024)
     def test_service_request_body_is_bounded(self, exp_staff_client: TenantClient) -> None:
-        image = "data:image/png;base64," + base64.b64encode(
-            b"\x89PNG\r\n\x1a\n" + b"x" * 2048
-        ).decode()
+        image = (
+            "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"x" * 2048).decode()
+        )
         response = exp_staff_client.post(
             "/api/v1/admin/services",
             data={"name": "Spa", "slug": "spa-too-large", "images": [image]},

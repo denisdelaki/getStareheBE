@@ -171,7 +171,7 @@ class PublicRoomListItemSerializer(serializers.Serializer[Any]):
         if cached is None:
             cached = summarize_room_type_status(obj)
             setattr(obj, cache_attr, cached)
-        return cached  # type: ignore[no-any-return]
+        return dict(cached)
 
     def get_priceDisplay(self, obj: Any) -> str:
         minor = getattr(obj, "base_price_minor", 0)
