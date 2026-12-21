@@ -78,7 +78,7 @@ jobs:
       - name: Run Pytest Suite & Isolation Harness
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test
-          DATABASE_URL: postgres://starehe_app:starehe_app_pass@localhost:5432/starehe_db
+          DATABASE_URL: postgres://starehe_owner:starehe_owner_pass@localhost:5432/starehe_db
           REDIS_URL: redis://localhost:6379/0
         run: |
           uv run coverage run -m pytest backend

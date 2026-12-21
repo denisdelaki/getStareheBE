@@ -3,12 +3,12 @@
   "method": "PATCH",
   "path": "/api/v1/admin/kitchen/orders/{id}/status",
   "name": "Update Kitchen Order Status",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/admin/kitchen/orders/72a9d00d-e60f-4d35-a9ab-5a1378c20490/status",
+      "path": "/api/v1/admin/kitchen/orders/5242a3e3-cd47-484d-bc57-a1dc907fe8d6/status",
       "host": "hotela.getstarehe.com",
       "headers": {
         "HTTP_IF_MATCH": "\"1\""
@@ -28,7 +28,7 @@
       "call": {
         "request": {
           "method": "PATCH",
-          "path": "/api/v1/admin/kitchen/orders/72a9d00d-e60f-4d35-a9ab-5a1378c20490/status",
+          "path": "/api/v1/admin/kitchen/orders/5242a3e3-cd47-484d-bc57-a1dc907fe8d6/status",
           "host": "hotela.getstarehe.com",
           "headers": {
             "HTTP_IF_MATCH": "\"1\""

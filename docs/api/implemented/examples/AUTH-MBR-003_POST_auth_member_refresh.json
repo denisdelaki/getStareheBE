@@ -3,8 +3,8 @@
   "method": "POST",
   "path": "/auth/member/refresh",
   "name": "Member Session Refresh",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "POST",
@@ -21,14 +21,14 @@
         "Allow": "POST, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "69",
-        "X-Request-ID": "req_c29ca35cae2f45df",
+        "X-Request-ID": "req_4f29195086054f4e",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
       },
       "body": {
         "status": "extended",
-        "idle_expires_at": "2026-11-25 13:36:04.717774+00:00"
+        "idle_expires_at": "2026-12-21 09:47:30.216492+00:00"
       }
     }
   },
@@ -47,7 +47,7 @@
           "statusCode": 403,
           "headers": {
             "Content-Type": "application/json",
-            "X-Request-ID": "req_cd7126ab1f8c4df1",
+            "X-Request-ID": "req_e271ddbee5a343df",
             "Vary": "origin",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",

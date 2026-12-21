@@ -3,8 +3,8 @@
   "method": "GET",
   "path": "/api/v1/member/profile",
   "name": "Get Member Profile & Preferences",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
@@ -22,7 +22,7 @@
         "Allow": "GET, PATCH, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "130",
-        "X-Request-ID": "req_6d27481d91714b4b",
+        "X-Request-ID": "req_6681921361464164",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
@@ -32,7 +32,7 @@
           "code": "NOT_AUTHENTICATED",
           "message": "Invalid or expired member session.",
           "fields": [],
-          "traceId": "req_6d27481d91714b4b"
+          "traceId": "req_6681921361464164"
         }
       }
     }
@@ -57,7 +57,7 @@
             "Allow": "GET, PATCH, HEAD, OPTIONS",
             "X-Frame-Options": "DENY",
             "Content-Length": "141",
-            "X-Request-ID": "req_90723cfe8b5a4e56",
+            "X-Request-ID": "req_2bca47966bc9462d",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
             "Cross-Origin-Opener-Policy": "same-origin"
@@ -67,7 +67,7 @@
               "code": "NOT_AUTHENTICATED",
               "message": "Authentication credentials were not provided.",
               "fields": [],
-              "traceId": "req_90723cfe8b5a4e56"
+              "traceId": "req_2bca47966bc9462d"
             }
           }
         }

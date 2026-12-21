@@ -3,8 +3,8 @@
   "method": "GET",
   "path": "/api/v1/admin/rooms/types",
   "name": "List Staff Room Types",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
@@ -19,10 +19,10 @@
         "Content-Type": "application/json",
         "WWW-Authenticate": "Cookie realm=\"starehe\"",
         "Vary": "Accept, origin",
-        "Allow": "GET, HEAD, OPTIONS",
+        "Allow": "GET, POST, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "135",
-        "X-Request-ID": "req_b3cd8a0d312e4cdd",
+        "X-Request-ID": "req_1df6d498a4784f67",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
@@ -32,7 +32,7 @@
           "code": "NOT_AUTHENTICATED",
           "message": "Invalid or expired staff admin session.",
           "fields": [],
-          "traceId": "req_b3cd8a0d312e4cdd"
+          "traceId": "req_1df6d498a4784f67"
         }
       }
     }

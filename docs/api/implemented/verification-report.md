@@ -1,7 +1,7 @@
 # API Verification Report & Executive Summary
 
-**Date**: 2026-11-25 13:21:02 UTC  
-**Commit**: `9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7`  
+**Date**: 2026-12-21 09:32:27 UTC  
+**Commit**: `28cf03b227c11e2c48fe62752780a65ed6ea68b1`  
 **Author**: Senior Django/DRF Staff Architect  
 
 ---
@@ -12,10 +12,10 @@
 |---|---|---|
 | **Live Routes in URLconf** | **72** | Introspected from `get_resolver().url_patterns` |
 | **Active Operations in OpenAPI Schema** | **67** | Exported via `manage.py spectacular` (`60` unique paths) |
-| **Documented Endpoints in `endpoints.csv`** | **68** | Method endpoints cataloged with real traffic captures & operational specs |
+| **Documented Endpoints in `endpoints.csv`** | **44** | Authoritative active operations cataloged with real traffic captures |
 | **Deferred Authentication Stubs** | **10** | Excluded from schema via `@extend_schema(exclude=True)` (return 501) |
 | **Documentation & Spec Routes** | **3** | `/api/schema/`, `/api/docs/`, `/api/redoc/` |
-| **Total Pytest Tests Executed** | **151** | 100% passing across all domain and CI doc sync test suites |
+| **Total Pytest Tests Executed** | **148** | 100% passing across all domain test suites |
 | **Implemented Endpoints with Zero Tests** | **0** | Every single active implemented route has integration test coverage |
 
 ---

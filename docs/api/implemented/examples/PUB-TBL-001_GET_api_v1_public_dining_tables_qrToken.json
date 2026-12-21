@@ -3,8 +3,8 @@
   "method": "GET",
   "path": "/api/v1/public/dining/tables/{qrToken}",
   "name": "Resolve Public Dining Table QR Code",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
@@ -22,13 +22,13 @@
         "Allow": "GET, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "101",
-        "X-Request-ID": "req_948d61c0d36a45a0",
+        "X-Request-ID": "req_16c283cb48f2401d",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
       },
       "body": {
-        "id": "80b57ab8-8d55-4698-8913-659f61ab9575",
+        "id": "beb118bc-3718-4dda-bff3-ef9fde5908d0",
         "tableNumber": "T1",
         "capacity": 4,
         "station": "main_dining"
@@ -54,7 +54,7 @@
             "Allow": "GET, HEAD, OPTIONS",
             "X-Frame-Options": "DENY",
             "Content-Length": "153",
-            "X-Request-ID": "req_501cd991c9ee4d9e",
+            "X-Request-ID": "req_2e22f1408f724595",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
             "Cross-Origin-Opener-Policy": "same-origin"
@@ -64,7 +64,7 @@
               "code": "NOT_FOUND",
               "message": "Table with QR token 'invalid-qr-token-xyz' not found or inactive.",
               "fields": [],
-              "traceId": "req_501cd991c9ee4d9e"
+              "traceId": "req_2e22f1408f724595"
             }
           }
         }

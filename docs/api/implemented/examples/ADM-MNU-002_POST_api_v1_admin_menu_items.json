@@ -3,8 +3,8 @@
   "method": "POST",
   "path": "/api/v1/admin/menu/items",
   "name": "Create Dish Menu Item",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "POST",
@@ -13,7 +13,7 @@
       "headers": {},
       "body": {
         "name": "Grilled Lobster Thermidor",
-        "categoryId": "1e35036c-0045-4bfa-8d4e-48619c549255",
+        "categoryId": "07517925-e08b-4b89-bb19-e8baf1cc6ac2",
         "priceMinor": 380000,
         "station": "grill",
         "dietaryTags": [

@@ -3,8 +3,8 @@
   "method": "GET",
   "path": "/api/v1/public/dining/orders/{trackingToken}",
   "name": "Track Public Dining Order",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
@@ -23,13 +23,13 @@
         "Allow": "GET, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "615",
-        "X-Request-ID": "req_4b6d136980b94d46",
+        "X-Request-ID": "req_42a27d5cdd8e49f1",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
       },
       "body": {
-        "id": "72a9d00d-e60f-4d35-a9ab-5a1378c20490",
+        "id": "5242a3e3-cd47-484d-bc57-a1dc907fe8d6",
         "sequentialId": "ORD-2026-0001",
         "trackingToken": "trk-ord-0001-demo-token",
         "fulfillment": "dine_in",
@@ -43,7 +43,7 @@
         "specialInstructions": "",
         "items": [
           {
-            "id": "c650905d-e141-49cc-96e5-0e867769964b",
+            "id": "3ab2192c-2efc-4a04-a1fb-9fbff4e8ddc6",
             "itemName": "Swahili Coconut Snapper",
             "quantity": 1,
             "unitPriceMinor": 240000,
@@ -54,8 +54,8 @@
           }
         ],
         "version": 1,
-        "createdAt": "2026-11-25T13:21:03.754590Z",
-        "updatedAt": "2026-11-25T13:21:03.754612Z"
+        "createdAt": "2026-12-21T09:32:28.542835Z",
+        "updatedAt": "2026-12-21T09:32:28.542904Z"
       }
     }
   },
@@ -78,7 +78,7 @@
             "Allow": "GET, HEAD, OPTIONS",
             "X-Frame-Options": "DENY",
             "Content-Length": "128",
-            "X-Request-ID": "req_4fb82ba75ad74d68",
+            "X-Request-ID": "req_d469380ad0a84941",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
             "Cross-Origin-Opener-Policy": "same-origin"
@@ -88,7 +88,7 @@
               "code": "NOT_FOUND",
               "message": "Order 'trk-invalid-token-xyz' not found.",
               "fields": [],
-              "traceId": "req_4fb82ba75ad74d68"
+              "traceId": "req_d469380ad0a84941"
             }
           }
         }

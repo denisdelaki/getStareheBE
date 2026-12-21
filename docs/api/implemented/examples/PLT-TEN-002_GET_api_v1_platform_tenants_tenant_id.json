@@ -3,12 +3,12 @@
   "method": "GET",
   "path": "/api/v1/platform/tenants/{tenant_id}",
   "name": "Get Platform Tenant Details",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
-      "path": "/api/v1/platform/tenants/3e1f557c-7c73-447e-b44a-bb4f173c59dc",
+      "path": "/api/v1/platform/tenants/afa6cef1-0003-4a78-bb36-8d7afdf20a93",
       "host": "hotela.getstarehe.com",
       "headers": {},
       "body": null
@@ -22,7 +22,7 @@
         "Allow": "GET, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "144",
-        "X-Request-ID": "req_97e99966ce084fe8",
+        "X-Request-ID": "req_06222f408d7a40ce",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
@@ -32,7 +32,7 @@
           "code": "NOT_AUTHENTICATED",
           "message": "Invalid or expired platform super-admin session.",
           "fields": [],
-          "traceId": "req_97e99966ce084fe8"
+          "traceId": "req_06222f408d7a40ce"
         }
       }
     }
@@ -43,7 +43,7 @@
       "call": {
         "request": {
           "method": "GET",
-          "path": "/api/v1/platform/tenants/bb000ea5-9d25-4abe-838f-8d2e3869d997",
+          "path": "/api/v1/platform/tenants/04062aeb-d3af-44b8-9249-3dae3797f093",
           "host": "hotela.getstarehe.com",
           "headers": {},
           "body": null
@@ -57,7 +57,7 @@
             "Allow": "GET, HEAD, OPTIONS",
             "X-Frame-Options": "DENY",
             "Content-Length": "144",
-            "X-Request-ID": "req_3a24d563e90c4945",
+            "X-Request-ID": "req_1d7e5079271d4c4f",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
             "Cross-Origin-Opener-Policy": "same-origin"
@@ -67,7 +67,7 @@
               "code": "NOT_AUTHENTICATED",
               "message": "Invalid or expired platform super-admin session.",
               "fields": [],
-              "traceId": "req_3a24d563e90c4945"
+              "traceId": "req_1d7e5079271d4c4f"
             }
           }
         }

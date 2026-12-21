@@ -3,8 +3,8 @@
   "method": "GET",
   "path": "/readyz",
   "name": "Readiness Probe",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
@@ -21,7 +21,7 @@
         "Allow": "GET, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "18",
-        "X-Request-ID": "req_84ce272f1306425c",
+        "X-Request-ID": "req_167645074f504c81",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
@@ -52,7 +52,7 @@
             "Allow": "GET, HEAD, OPTIONS",
             "X-Frame-Options": "DENY",
             "Content-Length": "18",
-            "X-Request-ID": "req_8276c01e7b4d40e6",
+            "X-Request-ID": "req_fe70b3d7541e4e0a",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
             "Cross-Origin-Opener-Policy": "same-origin"

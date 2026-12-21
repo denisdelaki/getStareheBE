@@ -1,8 +1,8 @@
 # Authoritative Implemented API Endpoint Reference
 
 **Repository**: getStarehe Modular Monolith Backend  
-**Generated**: 2026-11-25 13:21:02 UTC  
-**Git Commit**: `9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7`  
+**Generated**: 2026-12-21 09:32:27 UTC  
+**Git Commit**: `28cf03b227c11e2c48fe62752780a65ed6ea68b1`  
 **Evidence Base**: Live URLconf + Unit/Integration Test Harness + Real Captured Traffic Pairs  
 
 ---
@@ -39,7 +39,7 @@
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `None`
-- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 35`, `X-Request-ID: req_01b0997db21546e4`
+- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 35`, `X-Request-ID: req_261b172bbcd542a9`
 **Captured Success Response**:
 ```json
 {
@@ -90,7 +90,7 @@
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `503 SERVICE_UNAVAILABLE (Database or cache connectivity failure)`
-- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 18`, `X-Request-ID: req_84ce272f1306425c`
+- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 18`, `X-Request-ID: req_167645074f504c81`
 **Captured Success Response**:
 ```json
 {
@@ -147,7 +147,7 @@
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `404 NOT_FOUND (When ENABLE_API_DOCS=False in production)`
-- **Response Headers**: `Content-Type: application/vnd.oai.openapi; charset=utf-8`, `Content-Disposition: inline; filename="getStarehe Hospitality Platform API.yaml"`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 101372`
+- **Response Headers**: `Content-Type: application/vnd.oai.openapi; charset=utf-8`, `Content-Disposition: inline; filename="getStarehe Hospitality Platform API.yaml"`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 157342`
 **Captured Success Response**:
 ```json
 {
@@ -191,8 +191,6 @@
     "/api/v1/admin/bookings/{id}/check-in": {
       "post": {
         "operationId": "api_v1_admin_bookings_check_in_create",
-        "description": "ADM-BKG-004: Front desk guest check-in arrival ceremony assigning physical room.",
-        "summary": "Check In Booking Guest",
         "parameters": [
           {
             "in": "path",
@@ -237,7 +235,79 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminBookingListItem"
+                  "$ref": "#/components/schemas/AdminStayCode"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bookings/{id}/check-out": {
+      "post": {
+        "operationId": "api_v1_admin_bookings_check_out_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStayChange"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bookings/{id}/link-code": {
+      "post": {
+        "operationId": "api_v1_admin_bookings_link_code_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStayCode"
                 }
               }
             },
@@ -268,6 +338,86 @@
                   "items": {
                     "$ref": "#/components/schemas/AdminTimelineRow"
                   }
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/experience-bookings": {
+      "get": {
+        "operationId": "api_v1_admin_experience_bookings_retrieve",
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVisitPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/experience-bookings/{booking_id}/status": {
+      "patch": {
+        "operationId": "api_v1_admin_experience_bookings_status_partial_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedVisitStatusRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedVisitStatusRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedVisitStatusRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBooking"
                 }
               }
             },
@@ -315,6 +465,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SignedUploadResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/guests": {
+      "get": {
+        "operationId": "api_v1_admin_guests_list",
+        "description": "ADM-GST-001: Lists tenant-scoped guests aggregated from members and bookings.",
+        "summary": "List Tenant Guests",
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminGuestListItem"
+                  }
                 }
               }
             },
@@ -543,6 +723,113 @@
         }
       }
     },
+    "/api/v1/admin/payments": {
+      "get": {
+        "operationId": "api_v1_admin_payments_retrieve",
+        "description": "ADM-PAY-001: Lists tenant-scoped payment transactions and live KPI summary.",
+        "summary": "List Tenant Payment Transactions",
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentsListResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments/{payment_id}/refund": {
+      "post": {
+        "operationId": "api_v1_admin_payments_refund_create",
+        "description": "ADM-PAY-002: Issues a refund on a tenant-scoped settled payment transaction.",
+        "summary": "Refund Tenant Payment Transaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPaymentRefundRequestRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPaymentRefundRequestRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPaymentRefundRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentRefundResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v1/admin/reservations": {
       "get": {
         "operationId": "api_v1_admin_reservations_list",
@@ -693,6 +980,154 @@
         }
       }
     },
+    "/api/v1/admin/rooms/{id}": {
+      "get": {
+        "operationId": "api_v1_admin_rooms_retrieve",
+        "description": "Retrieve or update a physical room unit (number, type, floor, status, notes, images).",
+        "summary": "Get Admin Room Unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomListItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "api_v1_admin_rooms_update",
+        "description": "Retrieve or update a physical room unit (number, type, floor, status, notes, images).",
+        "summary": "Replace Admin Room Unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomUpdateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomUpdateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomUpdateRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomListItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "patch": {
+        "operationId": "api_v1_admin_rooms_partial_update",
+        "description": "Retrieve or update a physical room unit (number, type, floor, status, notes, images).",
+        "summary": "Update Admin Room Unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAdminRoomUpdateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAdminRoomUpdateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAdminRoomUpdateRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomListItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v1/admin/rooms/{roomNumber}/status": {
       "patch": {
         "operationId": "api_v1_admin_rooms_status_partial_update",
@@ -751,8 +1186,8 @@
     },
     "/api/v1/admin/rooms/types": {
       "get": {
-        "operationId": "api_v1_admin_rooms_types_list",
-        "description": "ADM-CAT-001: Staff view listing all room types across draft and published states.",
+        "operationId": "api_v1_admin_rooms_types_retrieve",
+        "description": "Tenant room type catalog, including unpublished types for inventory assignment.",
         "summary": "List Admin Room Types",
         "tags": [
           "api"
@@ -767,10 +1202,200 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AdminRoomType"
-                  }
+                  "$ref": "#/components/schemas/AdminRoomTypePage"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_v1_admin_rooms_types_create",
+        "description": "Tenant room type catalog, including unpublished types for inventory assignment.",
+        "summary": "Create Admin Room Type",
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomTypeCreateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomTypeCreateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomTypeCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomType"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rooms/types/{id}": {
+      "get": {
+        "operationId": "api_v1_admin_rooms_types_retrieve_2",
+        "description": "Retrieve or update an existing tenant RoomType (including adding/removing images).",
+        "summary": "Get Admin Room Type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomType"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "api_v1_admin_rooms_types_update",
+        "description": "Retrieve or update an existing tenant RoomType (including adding/removing images).",
+        "summary": "Replace Admin Room Type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomTypeUpdateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomTypeUpdateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoomTypeUpdateRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomType"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "patch": {
+        "operationId": "api_v1_admin_rooms_types_partial_update",
+        "description": "Retrieve or update an existing tenant RoomType (including adding/removing images).",
+        "summary": "Update Admin Room Type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAdminRoomTypeUpdateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAdminRoomTypeUpdateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAdminRoomTypeUpdateRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomType"
                 }
               }
             },
@@ -821,16 +1446,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminServiceCreateRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminServiceCreateRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminServiceCreateRequest"
-              }
             }
           },
           "required": true
@@ -846,6 +1461,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminServiceListItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/services/{id}/images": {
+      "get": {
+        "operationId": "api_v1_admin_services_images_retrieve",
+        "description": "Retrieve images only for a service belonging to the authenticated tenant.",
+        "summary": "Get service images",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
                 }
               }
             },
@@ -903,6 +1557,173 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminServiceListItem"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staff": {
+      "get": {
+        "operationId": "api_v1_admin_staff_list",
+        "description": "ADM-STF-001 / ADM-STF-002: List or create tenant employee accounts.",
+        "summary": "List Tenant Employees",
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminStaffListItem"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_v1_admin_staff_create",
+        "description": "ADM-STF-001 / ADM-STF-002: List or create tenant employee accounts.",
+        "summary": "Create Tenant Employee",
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStaffCreateRequestRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStaffCreateRequestRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStaffCreateRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staff/{employee_id}/reset-password": {
+      "post": {
+        "operationId": "api_v1_admin_staff_reset_password_create",
+        "description": "ADM-STF-003: Tenant admin resets an employee's password within their own tenant.",
+        "summary": "Reset Tenant Employee Password",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employee_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStaffResetPasswordRequestRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStaffResetPasswordRequestRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStaffResetPasswordRequestRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
                 }
               }
             },
@@ -998,6 +1819,112 @@
         }
       }
     },
+    "/api/v1/member/bookings": {
+      "get": {
+        "operationId": "api_v1_member_bookings_retrieve",
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "MemberSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberStayPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/member/bookings/{id}/check-out": {
+      "post": {
+        "operationId": "api_v1_member_bookings_check_out_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "MemberSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberStay"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/member/bookings/link": {
+      "post": {
+        "operationId": "api_v1_member_bookings_link_create",
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkStayRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkStayRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkStayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MemberSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberStay"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v1/member/consent": {
       "get": {
         "operationId": "api_v1_member_consent_retrieve",
@@ -1061,6 +1988,130 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MemberConsent"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/member/experience-bookings": {
+      "get": {
+        "operationId": "api_v1_member_experience_bookings_retrieve",
+        "tags": [
+          "api"
+        ],
+        "security": [
+          {
+            "MemberSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberVisitPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_v1_member_experience_bookings_create",
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestVisitRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestVisitRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestVisitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MemberSessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberBooking"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/member/experience-bookings/{booking_id}/review": {
+      "put": {
+        "operationId": "api_v1_member_experience_bookings_review_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MemberSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberBooking"
                 }
               }
             },
@@ -1394,7 +2445,7 @@
     "/api/v1/platform/tenants": {
       "get": {
         "operationId": "api_v1_platform_tenants_list",
-        "description": "PLT-TEN-001: List managed tenants with filtering and cursor pagination.",
+        "description": "PLT-TEN-001 / PLT-TEN-006: List managed tenants or provision a new tenant.",
         "summary": "List Platform Tenants",
         "tags": [
           "api"
@@ -1413,6 +2464,72 @@
                   "items": {
                     "$ref": "#/components/schemas/PlatformTenantItem"
                   }
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_v1_platform_tenants_create",
+        "description": "PLT-TEN-001 / PLT-TEN-006: List managed tenants or provision a new tenant.",
+        "summary": "Create Platform Tenant",
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformTenantCreateRequestRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformTenantCreateRequestRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformTenantCreateRequestRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PlatformSessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTenantItem"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
                 }
               }
             },
@@ -1462,6 +2579,131 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/platform/tenants/{tenant_id}/admin-credentials/reset": {
+      "post": {
+        "operationId": "api_v1_platform_tenants_admin_credentials_reset_create",
+        "description": "PLT-TEN-007: Platform superadmin resets a tenant's primary admin password.",
+        "summary": "Reset Tenant Admin Password",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformAdminPasswordResetRequestRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformAdminPasswordResetRequestRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformAdminPasswordResetRequestRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PlatformSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporaryCredentials"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/platform/tenants/{tenant_id}/capabilities": {
+      "patch": {
+        "operationId": "api_v1_platform_tenants_capabilities_partial_update",
+        "description": "Update a tenant's canonical capabilities with an audit reason.",
+        "summary": "Update tenant capabilities",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedPlatformTenantCapabilitiesRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedPlatformTenantCapabilitiesRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedPlatformTenantCapabilitiesRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PlatformSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTenantCapabilitiesResponse"
                 }
               }
             },
@@ -1896,6 +3138,83 @@
         }
       }
     },
+    "/api/v1/public/experiences/{experience_id}/images/{index}": {
+      "get": {
+        "operationId": "api_v1_public_experiences_images_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experience_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/public/experiences/{experience_id}/reviews": {
+      "get": {
+        "operationId": "api_v1_public_experiences_reviews_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experience_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperienceReviewPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v1/public/experiences/{slug}": {
       "get": {
         "operationId": "api_v1_public_experiences_retrieve",
@@ -2121,6 +3440,112 @@
         }
       }
     },
+    "/api/v1/public/rooms/types/{room_type_id}/images/{index}": {
+      "get": {
+        "operationId": "api_v1_public_rooms_types_images_retrieve",
+        "description": "Streams an uploaded room-type image stored as a validated data URI.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "index",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "room_type_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/public/rooms/units/{room_id}/images/{index}": {
+      "get": {
+        "operationId": "api_v1_public_rooms_units_images_retrieve",
+        "description": "Streams an uploaded physical room image stored as a validated data URI.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "index",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "api"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v1/public/tenant/config": {
       "get": {
         "operationId": "api_v1_public_tenant_config_retrieve",
@@ -2180,6 +3605,75 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/auth/admin/change-password": {
+      "post": {
+        "operationId": "auth_admin_change_password_create",
+        "description": "AUTH-ADM-006: Completes forced first-login or voluntary staff password change.",
+        "summary": "Change Admin/Employee Password",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2296,6 +3790,7 @@
     "/auth/admin/session": {
       "get": {
         "operationId": "auth_admin_session_retrieve",
+        "description": "Base session view that bootstraps XSRF-TOKEN on GET (both 200 and unauthenticated 401).",
         "tags": [
           "auth"
         ],
@@ -2500,6 +3995,7 @@
     "/auth/member/session": {
       "get": {
         "operationId": "auth_member_session_retrieve",
+        "description": "Base session view that bootstraps XSRF-TOKEN on GET (both 200 and unauthenticated 401).",
         "tags": [
           "auth"
         ],
@@ -2593,6 +4089,7 @@
     "/auth/platform/session": {
       "get": {
         "operationId": "auth_platform_session_retrieve",
+        "description": "Base session view that bootstraps XSRF-TOKEN on GET (both 200 and unauthenticated 401).",
         "tags": [
           "auth"
         ],
@@ -2804,6 +4301,14 @@
           "status": {
             "type": "string"
           },
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memberLinked": {
+            "type": "boolean",
+            "readOnly": true
+          },
           "roomTitle": {
             "type": "string"
           },
@@ -2863,13 +4368,85 @@
           "guestName",
           "guestPhone",
           "id",
+          "memberLinked",
           "nights",
           "reference",
           "roomNumber",
           "roomTitle",
+          "roomTypeId",
           "status",
           "totalMinor",
           "version"
+        ]
+      },
+      "AdminGuestListItem": {
+        "type": "object",
+        "description": "ADM-GST-001: Tenant-scoped guest CRM profile aggregated from members & bookings.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "staysCount": {
+            "type": "integer"
+          },
+          "stays": {
+            "type": "string"
+          },
+          "lifetimeValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "segment": {
+            "type": "string"
+          },
+          "nextVisit": {
+            "type": "string"
+          },
+          "nextVisitDetails": {
+            "type": "string"
+          },
+          "preferences": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "createdAt",
+          "currency",
+          "email",
+          "id",
+          "lifetimeValue",
+          "name",
+          "nextVisit",
+          "nextVisitDetails",
+          "notes",
+          "phone",
+          "preferences",
+          "segment",
+          "stays",
+          "staysCount"
         ]
       },
       "AdminKitchenOrder": {
@@ -3056,16 +4633,29 @@
             "type": "string",
             "format": "uuid"
           },
+          "category": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 100
+          },
           "name": {
             "type": "string",
             "minLength": 1,
             "maxLength": 255
           },
           "slug": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255,
-            "pattern": "^[-a-zA-Z0-9_]+$"
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^[-a-zA-Z0-9_]+$"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "description": {
             "type": "string",
@@ -3112,15 +4702,224 @@
           }
         },
         "required": [
-          "categoryId",
           "name",
-          "priceMinor",
-          "slug"
+          "priceMinor"
+        ]
+      },
+      "AdminPaymentRefundRequestRequest": {
+        "type": "object",
+        "description": "ADM-PAY-002: Refund request payload.",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AdminPaymentRefundResponse": {
+        "type": "object",
+        "description": "ADM-PAY-002: Updated transaction and refreshed tenant summary.",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/AdminPaymentTransaction"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AdminPaymentsSummary"
+          }
+        },
+        "required": [
+          "payment",
+          "summary"
+        ]
+      },
+      "AdminPaymentTransaction": {
+        "type": "object",
+        "description": "ADM-PAY-001: Tenant-scoped payment transaction ledger item.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guestName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "methodDisplay": {
+            "type": "string"
+          },
+          "amountMinor": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "displayStatus": {
+            "type": "string"
+          },
+          "bookingId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "gatewayReference": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "refundReason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "amountMinor",
+          "bookingId",
+          "createdAt",
+          "currency",
+          "description",
+          "displayStatus",
+          "failureReason",
+          "gateway",
+          "gatewayReference",
+          "guestName",
+          "id",
+          "method",
+          "methodDisplay",
+          "orderId",
+          "paymentMethod",
+          "phoneNumber",
+          "reference",
+          "refundReason",
+          "status",
+          "tenantId",
+          "updatedAt",
+          "version"
+        ]
+      },
+      "AdminPaymentsListResponse": {
+        "type": "object",
+        "description": "ADM-PAY-001: Combined tenant payment list and KPI summary.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentTransaction"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AdminPaymentsSummary"
+          }
+        },
+        "required": [
+          "items",
+          "summary"
+        ]
+      },
+      "AdminPaymentsSummary": {
+        "type": "object",
+        "description": "ADM-PAY-001: Live database KPI aggregates for tenant payments.",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "collectedMinor": {
+            "type": "integer"
+          },
+          "succeededCount": {
+            "type": "integer"
+          },
+          "pendingMinor": {
+            "type": "integer"
+          },
+          "pendingCount": {
+            "type": "integer"
+          },
+          "refundedMinor": {
+            "type": "integer"
+          },
+          "refundedCount": {
+            "type": "integer"
+          },
+          "failedCount": {
+            "type": "integer"
+          },
+          "totalCount": {
+            "type": "integer"
+          },
+          "successRate": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "collectedMinor",
+          "currency",
+          "failedCount",
+          "pendingCount",
+          "pendingMinor",
+          "refundedCount",
+          "refundedMinor",
+          "succeededCount",
+          "successRate",
+          "totalCount"
         ]
       },
       "AdminRoomCreateRequest": {
         "type": "object",
-        "description": "ADM-ROM-002: Add new room unit to property inventory.",
+        "description": "ADM-ROM-002: Add new room unit (with optional images) to property inventory.",
         "properties": {
           "roomTypeId": {
             "type": "string",
@@ -3147,6 +4946,15 @@
           "notes": {
             "type": "string",
             "default": ""
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13981080
+            },
+            "maxItems": 5
           }
         },
         "required": [
@@ -3156,7 +4964,7 @@
       },
       "AdminRoomListItem": {
         "type": "object",
-        "description": "ADM-ROM-001: Staff room unit list item.",
+        "description": "ADM-ROM-001: Staff room unit list item with current status and images.",
         "properties": {
           "id": {
             "type": "string",
@@ -3171,8 +4979,19 @@
           "status": {
             "type": "string"
           },
+          "statusDisplay": {
+            "type": "string",
+            "readOnly": true
+          },
           "notes": {
             "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
           },
           "roomType": {
             "type": "object",
@@ -3190,17 +5009,19 @@
         "required": [
           "floor",
           "id",
+          "images",
           "notes",
           "roomNumber",
           "roomType",
           "status",
+          "statusDisplay",
           "updatedAt",
           "version"
         ]
       },
       "AdminRoomType": {
         "type": "object",
-        "description": "ADM-CAT-001: Staff room type specification.",
+        "description": "ADM-CAT-001: Staff room type specification, including images and live status summary.",
         "properties": {
           "id": {
             "type": "string",
@@ -3241,10 +5062,31 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "readOnly": true
           },
           "isPublished": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "readOnly": true
+          },
+          "statusDisplay": {
+            "type": "string",
+            "readOnly": true
+          },
+          "availableUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "occupiedUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "totalUnits": {
+            "type": "integer",
+            "readOnly": true
           },
           "version": {
             "type": "integer"
@@ -3259,20 +5101,196 @@
           }
         },
         "required": [
+          "availableUnits",
           "baseOccupancy",
           "basePriceMinor",
           "createdAt",
           "currency",
           "description",
           "id",
+          "images",
           "isPublished",
           "maxOccupancy",
           "name",
+          "occupiedUnits",
           "priceDisplay",
           "slug",
+          "status",
+          "statusDisplay",
+          "totalUnits",
           "updatedAt",
           "version"
         ]
+      },
+      "AdminRoomTypeCreateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basePriceMinor": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "minimum": 100,
+            "format": "int64"
+          },
+          "baseOccupancy": {
+            "type": "integer",
+            "maximum": 20,
+            "minimum": 1,
+            "default": 2
+          },
+          "maxOccupancy": {
+            "type": "integer",
+            "maximum": 20,
+            "minimum": 1,
+            "default": 2
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13981080
+            },
+            "maxItems": 5
+          },
+          "isPublished": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "basePriceMinor",
+          "description",
+          "name"
+        ]
+      },
+      "AdminRoomTypePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRoomType"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "canCreate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "canCreate",
+          "hasMore",
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AdminRoomTypeUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string"
+          },
+          "basePriceMinor": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "minimum": 100,
+            "format": "int64"
+          },
+          "baseOccupancy": {
+            "type": "integer",
+            "maximum": 20,
+            "minimum": 1
+          },
+          "maxOccupancy": {
+            "type": "integer",
+            "maximum": 20,
+            "minimum": 1
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13981080
+            },
+            "maxItems": 5
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminRoomUpdateRequest": {
+        "type": "object",
+        "description": "Update physical room unit details, status, and images (add or remove).",
+        "properties": {
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "floor": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoomStatusEnum"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13981080
+            },
+            "maxItems": 5
+          }
+        }
       },
       "AdminServiceCreateRequest": {
         "type": "object",
@@ -3346,6 +5364,15 @@
             "type": "string",
             "default": "",
             "maxLength": 255
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13981048
+            },
+            "maxItems": 5
           },
           "inclusions": {
             "type": "array",
@@ -3516,6 +5543,345 @@
             "default": true
           }
         }
+      },
+      "AdminStaffCreateRequestRequest": {
+        "type": "object",
+        "description": "ADM-STF-002: Tenant admin creates an employee account with autogenerated credentials.",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "phone": {
+            "type": "string",
+            "default": "",
+            "maxLength": 32
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "default": "staff",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "AdminStaffListItem": {
+        "type": "object",
+        "description": "ADM-STF-001: Tenant employee directory item.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "mustChangePassword": {
+            "type": "boolean"
+          },
+          "tempPasswordExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "createdAt",
+          "email",
+          "firstName",
+          "id",
+          "isActive",
+          "lastName",
+          "mustChangePassword",
+          "name",
+          "role",
+          "tempPasswordExpiresAt"
+        ]
+      },
+      "AdminStaffResetPasswordRequestRequest": {
+        "type": "object",
+        "description": "Optional reason when tenant admin resets an employee's password.",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "default": "",
+            "maxLength": 1000
+          }
+        }
+      },
+      "AdminStayChange": {
+        "type": "object",
+        "description": "ADM-BKG-001: Staff view of hotel stay reservations.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memberLinked": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "roomTitle": {
+            "type": "string"
+          },
+          "roomNumber": {
+            "type": "string",
+            "readOnly": true
+          },
+          "guestName": {
+            "type": "string",
+            "readOnly": true
+          },
+          "guestEmail": {
+            "type": "string"
+          },
+          "guestPhone": {
+            "type": "string"
+          },
+          "checkIn": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkOut": {
+            "type": "string",
+            "format": "date"
+          },
+          "nights": {
+            "type": "integer"
+          },
+          "adults": {
+            "type": "integer"
+          },
+          "children": {
+            "type": "integer"
+          },
+          "totalMinor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomStatus": {
+            "type": "string"
+          },
+          "roomVersion": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "adults",
+          "checkIn",
+          "checkOut",
+          "children",
+          "createdAt",
+          "currency",
+          "guestEmail",
+          "guestName",
+          "guestPhone",
+          "id",
+          "memberLinked",
+          "nights",
+          "reference",
+          "roomId",
+          "roomNumber",
+          "roomStatus",
+          "roomTitle",
+          "roomTypeId",
+          "roomVersion",
+          "status",
+          "totalMinor",
+          "version"
+        ]
+      },
+      "AdminStayCode": {
+        "type": "object",
+        "description": "ADM-BKG-001: Staff view of hotel stay reservations.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "memberLinked": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "roomTitle": {
+            "type": "string"
+          },
+          "roomNumber": {
+            "type": "string",
+            "readOnly": true
+          },
+          "guestName": {
+            "type": "string",
+            "readOnly": true
+          },
+          "guestEmail": {
+            "type": "string"
+          },
+          "guestPhone": {
+            "type": "string"
+          },
+          "checkIn": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkOut": {
+            "type": "string",
+            "format": "date"
+          },
+          "nights": {
+            "type": "integer"
+          },
+          "adults": {
+            "type": "integer"
+          },
+          "children": {
+            "type": "integer"
+          },
+          "totalMinor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "roomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomStatus": {
+            "type": "string"
+          },
+          "roomVersion": {
+            "type": "integer"
+          },
+          "linkCode": {
+            "type": "string",
+            "readOnly": true
+          },
+          "linkCodeExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "adults",
+          "checkIn",
+          "checkOut",
+          "children",
+          "createdAt",
+          "currency",
+          "guestEmail",
+          "guestName",
+          "guestPhone",
+          "id",
+          "linkCode",
+          "linkCodeExpiresAt",
+          "memberLinked",
+          "nights",
+          "reference",
+          "roomId",
+          "roomNumber",
+          "roomStatus",
+          "roomTitle",
+          "roomTypeId",
+          "roomVersion",
+          "status",
+          "totalMinor",
+          "version"
+        ]
       },
       "AdminTableListItem": {
         "type": "object",
@@ -3803,12 +6169,23 @@
           "audience": {
             "type": "string"
           },
+          "role": {
+            "type": "string"
+          },
           "tenant_id": {
             "type": [
               "string",
               "null"
             ],
             "format": "uuid"
+          },
+          "must_change_password": {
+            "type": "boolean",
+            "default": false
+          },
+          "mustChangePassword": {
+            "type": "boolean",
+            "default": false
           }
         },
         "required": [
@@ -3821,6 +6198,54 @@
           "tenant_id"
         ]
       },
+      "CapabilitiesEnum": {
+        "enum": [
+          "lodging",
+          "dining",
+          "experiences",
+          "loyalty",
+          "crm",
+          "aiConcierge",
+          "favorites",
+          "tableReservations",
+          "qrTableOrdering",
+          "posQuickBilling",
+          "happyHourOffers",
+          "splitBill",
+          "printerRouting"
+        ],
+        "type": "string",
+        "description": "* `lodging` - lodging\n* `dining` - dining\n* `experiences` - experiences\n* `loyalty` - loyalty\n* `crm` - crm\n* `aiConcierge` - aiConcierge\n* `favorites` - favorites\n* `tableReservations` - tableReservations\n* `qrTableOrdering` - qrTableOrdering\n* `posQuickBilling` - posQuickBilling\n* `happyHourOffers` - happyHourOffers\n* `splitBill` - splitBill\n* `printerRouting` - printerRouting"
+      },
+      "ChangePasswordRequestRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "current_password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "newPassword": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "new_password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
       "ColorEnum": {
         "enum": [
           "gold",
@@ -3828,6 +6253,43 @@
         ],
         "type": "string",
         "description": "* `gold` - gold\n* `dark` - dark"
+      },
+      "ExperienceReviewPage": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Review"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "average": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        },
+        "required": [
+          "average",
+          "count",
+          "hasMore",
+          "items",
+          "nextCursor"
+        ]
       },
       "FulfillmentEnum": {
         "enum": [
@@ -3856,6 +6318,19 @@
         "type": "string",
         "description": "* `received` - received\n* `preparing` - preparing\n* `ready` - ready\n* `ready_for_pickup` - ready_for_pickup\n* `on_the_way` - on_the_way\n* `dispatched` - dispatched\n* `served` - served\n* `collected` - collected\n* `delivered` - delivered\n* `completed` - completed\n* `cancelled` - cancelled"
       },
+      "LinkStayRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
       "LoginRequestRequest": {
         "type": "object",
         "properties": {
@@ -3869,6 +6344,52 @@
         "required": [
           "identifier",
           "password"
+        ]
+      },
+      "MemberBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "experienceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "comment": {
+            "type": "string"
+          },
+          "canReview": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "canReview",
+          "comment",
+          "experienceId",
+          "id",
+          "rating",
+          "startsAt",
+          "status",
+          "title"
         ]
       },
       "MemberConsent": {
@@ -4240,6 +6761,119 @@
           "password"
         ]
       },
+      "MemberStay": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "roomNumber": {
+            "type": "string",
+            "readOnly": true
+          },
+          "roomTitle": {
+            "type": "string"
+          },
+          "roomSlug": {
+            "type": "string"
+          },
+          "checkIn": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkOut": {
+            "type": "string",
+            "format": "date"
+          },
+          "nights": {
+            "type": "integer"
+          },
+          "adults": {
+            "type": "integer"
+          },
+          "children": {
+            "type": "integer"
+          },
+          "totalMinor": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "adults",
+          "checkIn",
+          "checkOut",
+          "children",
+          "id",
+          "nights",
+          "reference",
+          "roomNumber",
+          "roomSlug",
+          "roomTitle",
+          "status",
+          "totalMinor",
+          "version"
+        ]
+      },
+      "MemberStayPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberStay"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hasMore",
+          "items",
+          "nextCursor"
+        ]
+      },
+      "MemberVisitPage": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberBooking"
+            }
+          }
+        },
+        "required": [
+          "hasMore",
+          "items",
+          "nextCursor"
+        ]
+      },
       "MethodEnum": {
         "enum": [
           "mpesa",
@@ -4267,6 +6901,89 @@
           },
           "notes": {
             "type": "string"
+          }
+        }
+      },
+      "PatchedAdminRoomTypeUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string"
+          },
+          "basePriceMinor": {
+            "type": "integer",
+            "maximum": 9007199254740991,
+            "minimum": 100,
+            "format": "int64"
+          },
+          "baseOccupancy": {
+            "type": "integer",
+            "maximum": 20,
+            "minimum": 1
+          },
+          "maxOccupancy": {
+            "type": "integer",
+            "maximum": 20,
+            "minimum": 1
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13981080
+            },
+            "maxItems": 5
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PatchedAdminRoomUpdateRequest": {
+        "type": "object",
+        "description": "Update physical room unit details, status, and images (add or remove).",
+        "properties": {
+          "roomTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "floor": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoomStatusEnum"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13981080
+            },
+            "maxItems": 5
           }
         }
       },
@@ -4317,6 +7034,30 @@
           }
         }
       },
+      "PatchedPlatformTenantCapabilitiesRequest": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapabilitiesEnum"
+            }
+          },
+          "expectedCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        }
+      },
       "PatchedPlatformTenantStatusUpdateRequestRequest": {
         "type": "object",
         "description": "Request payload for updating tenant status (PLT-TEN-003).",
@@ -4331,6 +7072,14 @@
           }
         }
       },
+      "PatchedVisitStatusRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/VisitStatusStatusEnum"
+          }
+        }
+      },
       "PillowEnum": {
         "enum": [
           "soft",
@@ -4341,6 +7090,17 @@
         ],
         "type": "string",
         "description": "* `soft` - soft\n* `medium` - medium\n* `firm` - firm\n* `feather` - feather\n* `hypoallergenic` - hypoallergenic"
+      },
+      "PlatformAdminPasswordResetRequestRequest": {
+        "type": "object",
+        "description": "Optional audit reason for platform superadmin resetting a tenant admin's password.",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "default": "",
+            "maxLength": 1000
+          }
+        }
       },
       "PlatformPlan": {
         "type": "object",
@@ -4385,13 +7145,169 @@
           "slug"
         ]
       },
+      "PlatformTenantCapabilitiesResponse": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "capabilities"
+        ]
+      },
+      "PlatformTenantCreateRequestRequest": {
+        "type": "object",
+        "description": "Request payload for creating a new tenant organization (POST /api/v1/platform/tenants).",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "hotelName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 63
+          },
+          "subdomain": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "businessType": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "business_type": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "propertyType": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "isDiningOnly": {
+            "type": "boolean"
+          },
+          "is_dining_only": {
+            "type": "boolean"
+          },
+          "country": {
+            "type": "string",
+            "minLength": 1,
+            "default": "KE",
+            "maxLength": 64
+          },
+          "roomsCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "numberOfRooms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "plan": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "planSlug": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "fulfillment": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "ownerEmail": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
+          },
+          "owner_email": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformTenantCreateRequestStatusEnum"
+              }
+            ],
+            "default": "active"
+          },
+          "branding": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "contact": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      },
+      "PlatformTenantCreateRequestStatusEnum": {
+        "enum": [
+          "active",
+          "onboarding",
+          "draft",
+          "provisioning"
+        ],
+        "type": "string",
+        "description": "* `active` - active\n* `onboarding` - onboarding\n* `draft` - draft\n* `provisioning` - provisioning"
+      },
       "PlatformTenantDetail": {
         "type": "object",
         "description": "Full tenant profile for platform administration (PLT-TEN-002).",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "readOnly": true
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
           },
           "name": {
             "type": "string"
@@ -4407,6 +7323,29 @@
           },
           "subdomain": {
             "type": "string",
+            "readOnly": true
+          },
+          "url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "publicUrl": {
+            "type": "string",
+            "readOnly": true
+          },
+          "memberUrl": {
+            "type": "string",
+            "readOnly": true
+          },
+          "adminUrl": {
+            "type": "string",
+            "readOnly": true
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "domains": {
@@ -4427,15 +7366,21 @@
           }
         },
         "required": [
+          "adminUrl",
           "businessType",
           "createdAt",
           "domains",
           "id",
+          "links",
+          "memberUrl",
           "name",
+          "publicUrl",
           "slug",
           "status",
           "subdomain",
-          "updatedAt"
+          "tenantId",
+          "updatedAt",
+          "url"
         ]
       },
       "PlatformTenantItem": {
@@ -4444,18 +7389,50 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "readOnly": true
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
           },
           "name": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string"
           },
           "subdomain": {
             "type": "string",
             "readOnly": true
           },
+          "url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "publicUrl": {
+            "type": "string",
+            "readOnly": true
+          },
+          "memberUrl": {
+            "type": "string",
+            "readOnly": true
+          },
+          "adminUrl": {
+            "type": "string",
+            "readOnly": true
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
           "country": {
             "type": "string",
-            "default": "KE"
+            "readOnly": true
           },
           "propertyType": {
             "type": "string",
@@ -4489,16 +7466,24 @@
           }
         },
         "required": [
+          "adminUrl",
+          "country",
           "features",
           "id",
           "isDiningOnly",
+          "links",
+          "memberUrl",
           "name",
           "plan",
           "priceDisplay",
           "propertyType",
+          "publicUrl",
           "roomsCount",
+          "slug",
           "status",
-          "subdomain"
+          "subdomain",
+          "tenantId",
+          "url"
         ]
       },
       "PlatformTenantStatusUpdateRequestStatusEnum": {
@@ -4786,10 +7771,19 @@
             "readOnly": true
           },
           "imageUrl": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
           },
           "imageAlt": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true
           },
           "inclusions": {
             "type": "array",
@@ -4813,6 +7807,7 @@
           "id",
           "imageAlt",
           "imageUrl",
+          "images",
           "inclusions",
           "location",
           "priceDisplay",
@@ -5311,32 +8306,68 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "readOnly": true
           },
           "isPublished": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "readOnly": true
+          },
+          "statusDisplay": {
+            "type": "string",
+            "readOnly": true
+          },
+          "availableUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "occupiedUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "totalUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
           },
           "version": {
             "type": "integer"
           }
         },
         "required": [
+          "availableUnits",
           "baseOccupancy",
           "basePriceMinor",
           "currency",
           "description",
           "id",
+          "images",
           "isPublished",
           "maxOccupancy",
           "name",
+          "occupiedUnits",
           "priceDisplay",
+          "rooms",
           "slug",
+          "status",
+          "statusDisplay",
+          "totalUnits",
           "version"
         ]
       },
       "PublicRoomListItem": {
         "type": "object",
-        "description": "PUB-CAT-001: Room Type item in public catalog directory.",
+        "description": "PUB-CAT-001: Room Type item in public catalog directory, including live room status.",
         "properties": {
           "id": {
             "type": "string",
@@ -5377,23 +8408,59 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "readOnly": true
           },
           "isPublished": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "readOnly": true
+          },
+          "statusDisplay": {
+            "type": "string",
+            "readOnly": true
+          },
+          "availableUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "occupiedUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "totalUnits": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
           }
         },
         "required": [
+          "availableUnits",
           "baseOccupancy",
           "basePriceMinor",
           "currency",
           "description",
           "id",
+          "images",
           "isPublished",
           "maxOccupancy",
           "name",
+          "occupiedUnits",
           "priceDisplay",
-          "slug"
+          "rooms",
+          "slug",
+          "status",
+          "statusDisplay",
+          "totalUnits"
         ]
       },
       "PublicStayPricing": {
@@ -5631,6 +8698,12 @@
           "subdomain": {
             "type": "string"
           },
+          "urls": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "capabilities": {
             "type": "array",
             "items": {
@@ -5726,6 +8799,66 @@
           "textColor"
         ]
       },
+      "RequestVisitRequest": {
+        "type": "object",
+        "properties": {
+          "experienceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "experienceId",
+          "startsAt"
+        ]
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "maximum": 5,
+            "minimum": 1
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1500
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "comment",
+          "rating",
+          "reviewedAt"
+        ]
+      },
+      "ReviewRequest": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "maximum": 5,
+            "minimum": 1
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          }
+        },
+        "required": [
+          "comment",
+          "rating"
+        ]
+      },
       "RoomLocationEnum": {
         "enum": [
           "high_floor",
@@ -5798,6 +8931,66 @@
           "uploadUrl"
         ]
       },
+      "StaffBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "experienceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "memberName": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "experienceId",
+          "id",
+          "memberName",
+          "startsAt",
+          "status",
+          "title"
+        ]
+      },
+      "StaffVisitPage": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffBooking"
+            }
+          }
+        },
+        "required": [
+          "hasMore",
+          "items",
+          "nextCursor"
+        ]
+      },
       "StationEnum": {
         "enum": [
           "kitchen",
@@ -5807,6 +9000,46 @@
         ],
         "type": "string",
         "description": "* `kitchen` - kitchen\n* `bar` - bar\n* `grill` - grill\n* `pastry` - pastry"
+      },
+      "TemporaryCredentials": {
+        "type": "object",
+        "description": "Autogenerated temporary credentials payload (expires in 1 hour, forces change on login).",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "temporaryPassword": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mustChangePassword": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "email",
+          "expiresAt",
+          "temporaryPassword",
+          "userId"
+        ]
+      },
+      "VisitStatusStatusEnum": {
+        "enum": [
+          "confirmed",
+          "completed",
+          "cancelled"
+        ],
+        "type": "string",
+        "description": "* `confirmed` - confirmed\n* `completed` - completed\n* `cancelled` - cancelled"
       }
     },
     "securitySchemes": {
@@ -5986,12 +9219,12 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `401 UNAUTHORIZED (Expired or invalid session token)`
-- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 69`, `X-Request-ID: req_c29ca35cae2f45df`
+- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 69`, `X-Request-ID: req_4f29195086054f4e`
 **Captured Success Response**:
 ```json
 {
   "status": "extended",
-  "idle_expires_at": "2026-11-25 13:36:04.717774+00:00"
+  "idle_expires_at": "2026-12-21 09:47:30.216492+00:00"
 }
 ```
 
@@ -6047,7 +9280,7 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `401 UNAUTHORIZED`
-- **Response Headers**: `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 0`, `X-Request-ID: req_0dc2aa5525fc49f8`, `X-Content-Type-Options: nosniff`
+- **Response Headers**: `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 0`, `X-Request-ID: req_72c6bd7578ed4ec6`, `X-Content-Type-Options: nosniff`
 #### 5. Operational Semantics & Lifecycle
 - **Throttling Policy**: None
 - **Idempotency Guarantee**: Yes (Idempotently deletes session record and clears cookies)
@@ -6098,7 +9331,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_0b14ee1b8b8b4ef8"
+    "traceId": "req_7218f1cfe05b4a95"
   }
 }
 ```
@@ -6110,7 +9343,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Authentication credentials were not provided.",
     "fields": [],
-    "traceId": "req_3e8b9abee5484937"
+    "traceId": "req_7e1ae28e34a9423b"
   }
 }
 ```
@@ -6212,7 +9445,7 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `401 UNAUTHORIZED`
-- **Response Headers**: `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 0`, `X-Request-ID: req_c5e66cb532694c1b`, `X-Content-Type-Options: nosniff`
+- **Response Headers**: `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 0`, `X-Request-ID: req_cdc90484751d4c4e`, `X-Content-Type-Options: nosniff`
 #### 5. Operational Semantics & Lifecycle
 - **Throttling Policy**: None
 - **Idempotency Guarantee**: Yes
@@ -6263,7 +9496,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_45c1c226bdbd4846"
+    "traceId": "req_1f7a980d18494053"
   }
 }
 ```
@@ -6318,7 +9551,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_0fd2f80385be4ae4"
+    "traceId": "req_5ec354923df44c2c"
   }
 }
 ```
@@ -6330,7 +9563,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Authentication credentials were not provided.",
     "fields": [],
-    "traceId": "req_273db18f29ea41cd"
+    "traceId": "req_7508c6fe4251434b"
   }
 }
 ```
@@ -6432,7 +9665,7 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `401 UNAUTHORIZED`
-- **Response Headers**: `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 0`, `X-Request-ID: req_0f428cff80c040ab`, `X-Content-Type-Options: nosniff`
+- **Response Headers**: `Vary: Accept, origin`, `Allow: POST, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 0`, `X-Request-ID: req_228295fb99b64972`, `X-Content-Type-Options: nosniff`
 #### 5. Operational Semantics & Lifecycle
 - **Throttling Policy**: None
 - **Idempotency Guarantee**: Yes
@@ -6483,7 +9716,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired platform super-admin session.",
     "fields": [],
-    "traceId": "req_3aae0c8735674720"
+    "traceId": "req_5121721280b248e1"
   }
 }
 ```
@@ -6495,7 +9728,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Authentication credentials were not provided.",
     "fields": [],
-    "traceId": "req_02798cd70d104e9d"
+    "traceId": "req_125ed3498d6242c8"
   }
 }
 ```
@@ -6544,16 +9777,21 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `404 TENANT_NOT_FOUND, 403 TENANT_SUSPENDED`
-- **Response Headers**: `Content-Type: application/json`, `Cache-Control: public, max-age=300`, `Vary: Host, Accept-Encoding, Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 683`
+- **Response Headers**: `Content-Type: application/json`, `Cache-Control: public, max-age=300`, `Vary: Host, Accept-Encoding, Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 827`
 **Captured Success Response**:
 ```json
 {
-  "id": "3e1f557c-7c73-447e-b44a-bb4f173c59dc",
+  "id": "afa6cef1-0003-4a78-bb36-8d7afdf20a93",
   "name": "Serena Mountain Lodge",
   "slug": "serena-mountain",
   "businessType": "hotel",
   "status": "active",
   "subdomain": "hotela.getstarehe.com",
+  "urls": {
+    "public": "https://hotela.getstarehe.com",
+    "member": "https://hotela.getstarehe.com/member",
+    "admin": "https://hotela.getstarehe.com/admin"
+  },
   "capabilities": [
     "lodging",
     "dining",
@@ -6700,13 +9938,13 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `403 CAPABILITY_DISABLED (If property is dining-only)`
-- **Response Headers**: `Content-Type: application/json`, `Cache-Control: public, max-age=120`, `Vary: Host, Accept-Encoding, Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 501`
+- **Response Headers**: `Content-Type: application/json`, `Cache-Control: no-cache`, `Vary: Host, Accept-Encoding, Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 886`
 **Captured Success Response**:
 ```json
 {
   "items": [
     {
-      "id": "0bdc4f03-e641-42c6-8ea5-be1ef881d59f",
+      "id": "10c14c73-3b66-4495-9643-e072729f9f0a",
       "name": "Deluxe Ocean Suite",
       "slug": "deluxe-ocean-suite",
       "description": "Panoramic view of the Indian Ocean with private plunge pool.",
@@ -6724,7 +9962,30 @@ null
       "images": [
         "https://images.getstarehe.com/deluxe-ocean-suite-1.jpg"
       ],
-      "isPublished": true
+      "isPublished": true,
+      "status": "available",
+      "statusDisplay": "Available",
+      "availableUnits": 1,
+      "occupiedUnits": 1,
+      "totalUnits": 2,
+      "rooms": [
+        {
+          "id": "8ea0de47-172d-40a0-b28c-1d71d041442f",
+          "roomNumber": "101",
+          "floor": "1",
+          "status": "available",
+          "statusDisplay": "Available",
+          "images": []
+        },
+        {
+          "id": "df8b9298-59f8-40db-873e-519d39eee630",
+          "roomNumber": "102",
+          "floor": "1",
+          "status": "occupied",
+          "statusDisplay": "Occupied",
+          "images": []
+        }
+      ]
     }
   ],
   "nextCursor": null,
@@ -6774,11 +10035,11 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `404 NOT_FOUND, 403 CAPABILITY_DISABLED`
-- **Response Headers**: `Content-Type: application/json`, `ETag: "1"`, `Cache-Control: public, max-age=300`, `Vary: Host, Accept-Encoding, Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`
+- **Response Headers**: `Content-Type: application/json`, `ETag: "1"`, `Cache-Control: no-cache`, `Vary: Host, Accept-Encoding, Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`
 **Captured Success Response**:
 ```json
 {
-  "id": "0bdc4f03-e641-42c6-8ea5-be1ef881d59f",
+  "id": "10c14c73-3b66-4495-9643-e072729f9f0a",
   "name": "Deluxe Ocean Suite",
   "slug": "deluxe-ocean-suite",
   "description": "Panoramic view of the Indian Ocean with private plunge pool.",
@@ -6797,6 +10058,29 @@ null
     "https://images.getstarehe.com/deluxe-ocean-suite-1.jpg"
   ],
   "isPublished": true,
+  "status": "available",
+  "statusDisplay": "Available",
+  "availableUnits": 1,
+  "occupiedUnits": 1,
+  "totalUnits": 2,
+  "rooms": [
+    {
+      "id": "8ea0de47-172d-40a0-b28c-1d71d041442f",
+      "roomNumber": "101",
+      "floor": "1",
+      "status": "available",
+      "statusDisplay": "Available",
+      "images": []
+    },
+    {
+      "id": "df8b9298-59f8-40db-873e-519d39eee630",
+      "roomNumber": "102",
+      "floor": "1",
+      "status": "occupied",
+      "statusDisplay": "Occupied",
+      "images": []
+    }
+  ],
   "version": 1
 }
 ```
@@ -6808,7 +10092,7 @@ null
     "code": "NOT_FOUND",
     "message": "Room with slug 'nonexistent-suite' not found.",
     "fields": [],
-    "traceId": "req_25aab4d60ed14c6b"
+    "traceId": "req_93864639a9fe42cc"
   }
 }
 ```
@@ -6855,12 +10139,12 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `403 CAPABILITY_DISABLED`
-- **Response Headers**: `Content-Type: application/json`, `ETag: "6b86b273ff34fce1"`, `Cache-Control: public, max-age=300`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`
+- **Response Headers**: `Content-Type: application/json`, `ETag: "04541e415f9be8ba"`, `Cache-Control: private, no-cache`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`
 **Captured Success Response**:
 ```json
 [
   {
-    "id": "4e6c5382-35b8-42ed-b0d4-f39d92a5b732",
+    "id": "35bf47d7-9751-4016-8138-ea5f504c2928",
     "slug": "sunset-dhow-cruise",
     "title": "Sunset Dhow Cruise",
     "category": "cruise",
@@ -6872,6 +10156,7 @@ null
     "priceKes": 7500,
     "priceDisplay": "KES 7,500",
     "imageUrl": "",
+    "images": [],
     "imageAlt": "",
     "inclusions": [],
     "schedule": "",
@@ -6922,11 +10207,11 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `404 NOT_FOUND, 403 CAPABILITY_DISABLED`
-- **Response Headers**: `Content-Type: application/json`, `ETag: "1"`, `Cache-Control: public, max-age=300`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`
+- **Response Headers**: `Content-Type: application/json`, `ETag: "1"`, `Cache-Control: private, no-cache`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`
 **Captured Success Response**:
 ```json
 {
-  "id": "4e6c5382-35b8-42ed-b0d4-f39d92a5b732",
+  "id": "35bf47d7-9751-4016-8138-ea5f504c2928",
   "slug": "sunset-dhow-cruise",
   "title": "Sunset Dhow Cruise",
   "category": "cruise",
@@ -6938,6 +10223,7 @@ null
   "priceKes": 7500,
   "priceDisplay": "KES 7,500",
   "imageUrl": "",
+  "images": [],
   "imageAlt": "",
   "inclusions": [],
   "schedule": "",
@@ -6992,13 +10278,13 @@ null
 ```json
 [
   {
-    "id": "1e35036c-0045-4bfa-8d4e-48619c549255",
+    "id": "07517925-e08b-4b89-bb19-e8baf1cc6ac2",
     "name": "Coastal Entrees",
     "slug": "coastal-entrees",
     "description": "Fresh seafood caught daily by local Lamu fishermen.",
     "items": [
       {
-        "id": "02e56424-24c8-4fa8-a12c-7a3a5ff04c1e",
+        "id": "4e636cfb-c09c-4425-b51c-0516625043a2",
         "name": "Swahili Coconut Snapper",
         "slug": "swahili-coconut-snapper",
         "description": "Wild snapper simmered in spiced tamarind and coconut cream.",
@@ -7064,7 +10350,7 @@ null
 **Captured Success Response**:
 ```json
 {
-  "id": "80b57ab8-8d55-4698-8913-659f61ab9575",
+  "id": "beb118bc-3718-4dda-bff3-ef9fde5908d0",
   "tableNumber": "T1",
   "capacity": 4,
   "station": "main_dining"
@@ -7078,7 +10364,7 @@ null
     "code": "NOT_FOUND",
     "message": "Table with QR token 'invalid-qr-token-xyz' not found or inactive.",
     "fields": [],
-    "traceId": "req_501cd991c9ee4d9e"
+    "traceId": "req_2e22f1408f724595"
   }
 }
 ```
@@ -7185,7 +10471,7 @@ null
 **Captured Success Response**:
 ```json
 {
-  "id": "72a9d00d-e60f-4d35-a9ab-5a1378c20490",
+  "id": "5242a3e3-cd47-484d-bc57-a1dc907fe8d6",
   "sequentialId": "ORD-2026-0001",
   "trackingToken": "trk-ord-0001-demo-token",
   "fulfillment": "dine_in",
@@ -7199,7 +10485,7 @@ null
   "specialInstructions": "",
   "items": [
     {
-      "id": "c650905d-e141-49cc-96e5-0e867769964b",
+      "id": "3ab2192c-2efc-4a04-a1fb-9fbff4e8ddc6",
       "itemName": "Swahili Coconut Snapper",
       "quantity": 1,
       "unitPriceMinor": 240000,
@@ -7210,8 +10496,8 @@ null
     }
   ],
   "version": 1,
-  "createdAt": "2026-11-25T13:21:03.754590Z",
-  "updatedAt": "2026-11-25T13:21:03.754612Z"
+  "createdAt": "2026-12-21T09:32:28.542835Z",
+  "updatedAt": "2026-12-21T09:32:28.542904Z"
 }
 ```
 
@@ -7222,7 +10508,7 @@ null
     "code": "NOT_FOUND",
     "message": "Order 'trk-invalid-token-xyz' not found.",
     "fields": [],
-    "traceId": "req_4fb82ba75ad74d68"
+    "traceId": "req_d469380ad0a84941"
   }
 }
 ```
@@ -7270,7 +10556,7 @@ null
   "customerName": "Fatuma Ali",
   "customerEmail": "fatuma.ali@example.com",
   "customerPhone": "+254733445566",
-  "reservationDate": "2026-11-27",
+  "reservationDate": "2026-12-23",
   "slot": "dinner_1900",
   "partySize": 4,
   "seatingArea": "Ocean Terrace"
@@ -7321,8 +10607,8 @@ null
 ```json
 {
   "roomSlug": "deluxe-ocean-suite",
-  "checkIn": "2026-11-30",
-  "checkOut": "2026-12-03",
+  "checkIn": "2026-12-26",
+  "checkOut": "2026-12-29",
   "adults": 2,
   "children": 0
 }
@@ -7377,8 +10663,8 @@ null
 ```json
 {
   "roomSlug": "deluxe-ocean-suite",
-  "checkIn": "2026-12-05",
-  "checkOut": "2026-12-07",
+  "checkIn": "2026-12-31",
+  "checkOut": "2027-01-02",
   "adults": 2,
   "children": 0,
   "guestFirstName": "Zahra",
@@ -7443,9 +10729,9 @@ null
   "status": "confirmed",
   "roomTitle": "Deluxe Ocean Suite",
   "roomSlug": "deluxe-ocean-suite",
-  "checkIn": "2026-11-24",
-  "checkOut": "2026-11-27",
-  "datesDisplay": "24 Nov 2026 \u2013 27 Nov 2026",
+  "checkIn": "2026-12-20",
+  "checkOut": "2026-12-23",
+  "datesDisplay": "20 Dec 2026 \u2013 23 Dec 2026",
   "nights": 3,
   "guests": {
     "adults": 2,
@@ -7463,7 +10749,7 @@ null
     "displayTotal": "KES 75,000"
   },
   "calendarInviteUrl": "/api/v1/public/bookings/SH-2026-0482/calendar.ics",
-  "createdAt": "2026-11-25T13:21:03.753010Z",
+  "createdAt": "2026-12-21T09:32:28.539608Z",
   "version": 1
 }
 ```
@@ -7475,7 +10761,7 @@ null
     "code": "NOT_FOUND",
     "message": "Booking with reference 'SH-9999-9999' not found.",
     "fields": [],
-    "traceId": "req_161d79d2a5924b22"
+    "traceId": "req_2d7156818c004bcf"
   }
 }
 ```
@@ -7570,7 +10856,7 @@ null
 ```json
 {
   "method": "mpesa",
-  "orderId": "72a9d00d-e60f-4d35-a9ab-5a1378c20490",
+  "orderId": "5242a3e3-cd47-484d-bc57-a1dc907fe8d6",
   "phoneNumber": "+254700123456"
 }
 ```
@@ -7620,11 +10906,11 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `404 NOT_FOUND`
-- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 177`, `X-Request-ID: req_3726a0230a104a0f`
+- **Response Headers**: `Content-Type: application/json`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 177`, `X-Request-ID: req_ae9aa5af29844e6a`
 **Captured Success Response**:
 ```json
 {
-  "paymentId": "f3817c40-07b3-4f7e-a7f7-6d67ad7a3cf9",
+  "paymentId": "a83563ab-d506-4b21-a0b1-c0f4f8c13588",
   "reference": "PAY-2026-0001",
   "status": "succeeded",
   "amountMinor": 278400,
@@ -7639,9 +10925,9 @@ null
 {
   "error": {
     "code": "NOT_FOUND",
-    "message": "Payment 'b1542872-5393-422e-81b9-4f42140f1410' not found.",
+    "message": "Payment '0cabef7f-0430-4163-b860-cfca7dee4430' not found.",
     "fields": [],
-    "traceId": "req_59b833eb8dfc4da3"
+    "traceId": "req_80ec4d4638b74dd0"
   }
 }
 ```
@@ -7698,7 +10984,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_6d27481d91714b4b"
+    "traceId": "req_6681921361464164"
   }
 }
 ```
@@ -7710,7 +10996,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Authentication credentials were not provided.",
     "fields": [],
-    "traceId": "req_90723cfe8b5a4e56"
+    "traceId": "req_2bca47966bc9462d"
   }
 }
 ```
@@ -7836,7 +11122,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_a9c7053cd2744bba"
+    "traceId": "req_cd7f34a50c3840e4"
   }
 }
 ```
@@ -7942,7 +11228,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_31bcfb7dda9f49cf"
+    "traceId": "req_c24ae45c30f140cf"
   }
 }
 ```
@@ -7954,7 +11240,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_a7f119bb944545fb"
+    "traceId": "req_640cb195e7f346a9"
   }
 }
 ```
@@ -8009,7 +11295,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_649d7ebabf2a42b7"
+    "traceId": "req_e36f3f5ce5524fed"
   }
 }
 ```
@@ -8064,7 +11350,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_dd296a54202544e9"
+    "traceId": "req_b2951bac96b74224"
   }
 }
 ```
@@ -8076,7 +11362,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_1f75a53aa25747f4"
+    "traceId": "req_6a716aa44f534c8a"
   }
 }
 ```
@@ -8131,7 +11417,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_6e5c75cb6e7a4aec"
+    "traceId": "req_fa8b6b37ae95468f"
   }
 }
 ```
@@ -8186,7 +11472,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired member session.",
     "fields": [],
-    "traceId": "req_522a965b0b06492e"
+    "traceId": "req_c671bce02d644cac"
   }
 }
 ```
@@ -8292,7 +11578,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_d3a8a0ab26294293"
+    "traceId": "req_686bf0cf101344c5"
   }
 }
 ```
@@ -8347,7 +11633,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_293c5074b7904747"
+    "traceId": "req_8db6ca45dcab4e34"
   }
 }
 ```
@@ -8454,7 +11740,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_95a859f9cdb84760"
+    "traceId": "req_531811c394924d7c"
   }
 }
 ```
@@ -8500,7 +11786,7 @@ null
 ```json
 {
   "roomNumber": "103",
-  "roomTypeId": "0bdc4f03-e641-42c6-8ea5-be1ef881d59f",
+  "roomTypeId": "10c14c73-3b66-4495-9643-e072729f9f0a",
   "floor": "1",
   "notes": "Garden wing suite"
 }
@@ -8551,7 +11837,7 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `401 UNAUTHORIZED`
-- **Response Headers**: `Content-Type: application/json`, `WWW-Authenticate: Cookie realm="starehe"`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 135`
+- **Response Headers**: `Content-Type: application/json`, `WWW-Authenticate: Cookie realm="starehe"`, `Vary: Accept, origin`, `Allow: GET, POST, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 135`
 **Captured Success Response**:
 ```json
 {
@@ -8559,7 +11845,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_b3cd8a0d312e4cdd"
+    "traceId": "req_1df6d498a4784f67"
   }
 }
 ```
@@ -8667,7 +11953,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_fbe9fe3e5bc74d20"
+    "traceId": "req_a0f9d4cf95174238"
   }
 }
 ```
@@ -8827,7 +12113,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_7232f253c6644340"
+    "traceId": "req_43fa639acc0b4d22"
   }
 }
 ```
@@ -8934,7 +12220,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_3672219fd02b4c0e"
+    "traceId": "req_5201bdb1ed3c487f"
   }
 }
 ```
@@ -8980,7 +12266,7 @@ null
 ```json
 {
   "name": "Grilled Lobster Thermidor",
-  "categoryId": "1e35036c-0045-4bfa-8d4e-48619c549255",
+  "categoryId": "07517925-e08b-4b89-bb19-e8baf1cc6ac2",
   "priceMinor": 380000,
   "station": "grill",
   "dietaryTags": [
@@ -9034,7 +12320,7 @@ null
 ```json
 {
   "name": "Swahili Coconut Snapper",
-  "categoryId": "1e35036c-0045-4bfa-8d4e-48619c549255",
+  "categoryId": "07517925-e08b-4b89-bb19-e8baf1cc6ac2",
   "priceMinor": 260000,
   "station": "kitchen",
   "dietaryTags": [
@@ -9103,7 +12389,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_d82a8c5cc9514949"
+    "traceId": "req_9d5b758bc64a4764"
   }
 }
 ```
@@ -9151,10 +12437,10 @@ null
   "customerName": "Ken Ochieng",
   "customerEmail": "ken.ochieng@example.com",
   "customerPhone": "+254722111222",
-  "reservationDate": "2026-11-28",
+  "reservationDate": "2026-12-24",
   "slot": "dinner_1900",
   "partySize": 2,
-  "tableId": "80b57ab8-8d55-4698-8913-659f61ab9575"
+  "tableId": "beb118bc-3718-4dda-bff3-ef9fde5908d0"
 }
 ```
 
@@ -9211,7 +12497,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired staff admin session.",
     "fields": [],
-    "traceId": "req_b18671a4232641b3"
+    "traceId": "req_646d0ff02afa4a45"
   }
 }
 ```
@@ -9369,7 +12655,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired platform super-admin session.",
     "fields": [],
-    "traceId": "req_cb8121b73b60465d"
+    "traceId": "req_affb26b87a6b42d6"
   }
 }
 ```
@@ -9416,7 +12702,7 @@ null
 #### 4. Responses & Error Matrix
 - **Expected Success**: `200 OK`
 - **Reachable Error Codes**: `401 UNAUTHORIZED, 403 PERMISSION_DENIED`
-- **Response Headers**: `Content-Type: application/json`, `WWW-Authenticate: Cookie realm="starehe"`, `Vary: Accept, origin`, `Allow: GET, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 144`
+- **Response Headers**: `Content-Type: application/json`, `WWW-Authenticate: Cookie realm="starehe"`, `Vary: Accept, origin`, `Allow: GET, POST, HEAD, OPTIONS`, `X-Frame-Options: DENY`, `Content-Length: 144`
 **Captured Success Response**:
 ```json
 {
@@ -9424,7 +12710,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired platform super-admin session.",
     "fields": [],
-    "traceId": "req_190343ec614049fe"
+    "traceId": "req_aff6bc404ee1485a"
   }
 }
 ```
@@ -9479,7 +12765,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired platform super-admin session.",
     "fields": [],
-    "traceId": "req_97e99966ce084fe8"
+    "traceId": "req_06222f408d7a40ce"
   }
 }
 ```
@@ -9491,7 +12777,7 @@ null
     "code": "NOT_AUTHENTICATED",
     "message": "Invalid or expired platform super-admin session.",
     "fields": [],
-    "traceId": "req_3a24d563e90c4945"
+    "traceId": "req_1d7e5079271d4c4f"
   }
 }
 ```

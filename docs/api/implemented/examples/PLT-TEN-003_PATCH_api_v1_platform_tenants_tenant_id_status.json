@@ -3,12 +3,12 @@
   "method": "PATCH",
   "path": "/api/v1/platform/tenants/{tenant_id}/status",
   "name": "Update Tenant Lifecycle Status (Suspend/Activate)",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/platform/tenants/a5d749b0-8cae-45f2-89db-59c9ee71b10c/status",
+      "path": "/api/v1/platform/tenants/01f52a25-f7b7-491b-90a7-2334c89dbfe1/status",
       "host": "hotela.getstarehe.com",
       "headers": {
         "HTTP_IF_MATCH": "\"1\""
@@ -29,7 +29,7 @@
       "call": {
         "request": {
           "method": "PATCH",
-          "path": "/api/v1/platform/tenants/a5d749b0-8cae-45f2-89db-59c9ee71b10c/status",
+          "path": "/api/v1/platform/tenants/01f52a25-f7b7-491b-90a7-2334c89dbfe1/status",
           "host": "hotela.getstarehe.com",
           "headers": {},
           "body": {
@@ -48,7 +48,7 @@
       "call": {
         "request": {
           "method": "PATCH",
-          "path": "/api/v1/platform/tenants/a5d749b0-8cae-45f2-89db-59c9ee71b10c/status",
+          "path": "/api/v1/platform/tenants/01f52a25-f7b7-491b-90a7-2334c89dbfe1/status",
           "host": "hotela.getstarehe.com",
           "headers": {
             "HTTP_IF_MATCH": "\"1\""

@@ -3,8 +3,8 @@
   "method": "POST",
   "path": "/api/v1/admin/reservations",
   "name": "Create Staff Table Reservation",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "POST",
@@ -15,10 +15,10 @@
         "customerName": "Ken Ochieng",
         "customerEmail": "ken.ochieng@example.com",
         "customerPhone": "+254722111222",
-        "reservationDate": "2026-11-28",
+        "reservationDate": "2026-12-24",
         "slot": "dinner_1900",
         "partySize": 2,
-        "tableId": "80b57ab8-8d55-4698-8913-659f61ab9575"
+        "tableId": "beb118bc-3718-4dda-bff3-ef9fde5908d0"
       }
     },
     "response": {

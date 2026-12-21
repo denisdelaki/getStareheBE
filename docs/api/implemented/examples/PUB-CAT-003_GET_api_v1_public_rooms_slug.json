@@ -3,8 +3,8 @@
   "method": "GET",
   "path": "/api/v1/public/rooms/{slug}",
   "name": "Get Public Room Details",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
@@ -18,18 +18,18 @@
       "headers": {
         "Content-Type": "application/json",
         "ETag": "\"1\"",
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "no-cache",
         "Vary": "Host, Accept-Encoding, Accept, origin",
         "Allow": "GET, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
-        "Content-Length": "467",
-        "X-Request-ID": "req_106a582f104b4476",
+        "Content-Length": "852",
+        "X-Request-ID": "req_e9e5d793d17e4e1c",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
       },
       "body": {
-        "id": "0bdc4f03-e641-42c6-8ea5-be1ef881d59f",
+        "id": "10c14c73-3b66-4495-9643-e072729f9f0a",
         "name": "Deluxe Ocean Suite",
         "slug": "deluxe-ocean-suite",
         "description": "Panoramic view of the Indian Ocean with private plunge pool.",
@@ -48,6 +48,29 @@
           "https://images.getstarehe.com/deluxe-ocean-suite-1.jpg"
         ],
         "isPublished": true,
+        "status": "available",
+        "statusDisplay": "Available",
+        "availableUnits": 1,
+        "occupiedUnits": 1,
+        "totalUnits": 2,
+        "rooms": [
+          {
+            "id": "8ea0de47-172d-40a0-b28c-1d71d041442f",
+            "roomNumber": "101",
+            "floor": "1",
+            "status": "available",
+            "statusDisplay": "Available",
+            "images": []
+          },
+          {
+            "id": "df8b9298-59f8-40db-873e-519d39eee630",
+            "roomNumber": "102",
+            "floor": "1",
+            "status": "occupied",
+            "statusDisplay": "Occupied",
+            "images": []
+          }
+        ],
         "version": 1
       }
     }
@@ -71,7 +94,7 @@
             "Allow": "GET, HEAD, OPTIONS",
             "X-Frame-Options": "DENY",
             "Content-Length": "133",
-            "X-Request-ID": "req_25aab4d60ed14c6b",
+            "X-Request-ID": "req_93864639a9fe42cc",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
             "Cross-Origin-Opener-Policy": "same-origin"
@@ -81,7 +104,7 @@
               "code": "NOT_FOUND",
               "message": "Room with slug 'nonexistent-suite' not found.",
               "fields": [],
-              "traceId": "req_25aab4d60ed14c6b"
+              "traceId": "req_93864639a9fe42cc"
             }
           }
         }

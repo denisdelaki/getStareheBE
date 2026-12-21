@@ -3,8 +3,8 @@
   "method": "GET",
   "path": "/api/v1/public/tenant/config",
   "name": "Get Public Tenant Config",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "GET",
@@ -21,19 +21,24 @@
         "Vary": "Host, Accept-Encoding, Accept, origin",
         "Allow": "GET, HEAD, OPTIONS",
         "X-Frame-Options": "DENY",
-        "Content-Length": "683",
-        "X-Request-ID": "req_a1d4f145d58c4393",
+        "Content-Length": "827",
+        "X-Request-ID": "req_3309c80e4ce140ff",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
       },
       "body": {
-        "id": "3e1f557c-7c73-447e-b44a-bb4f173c59dc",
+        "id": "afa6cef1-0003-4a78-bb36-8d7afdf20a93",
         "name": "Serena Mountain Lodge",
         "slug": "serena-mountain",
         "businessType": "hotel",
         "status": "active",
         "subdomain": "hotela.getstarehe.com",
+        "urls": {
+          "public": "https://hotela.getstarehe.com",
+          "member": "https://hotela.getstarehe.com/member",
+          "admin": "https://hotela.getstarehe.com/admin"
+        },
         "capabilities": [
           "lodging",
           "dining",
@@ -81,7 +86,7 @@
           "headers": {
             "Content-Type": "application/json",
             "Cache-Control": "no-cache, no-store, must-revalidate",
-            "X-Request-ID": "req_4644c013ab3640ef",
+            "X-Request-ID": "req_41d2690162614861",
             "Vary": "origin",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",

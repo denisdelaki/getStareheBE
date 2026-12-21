@@ -1,6 +1,6 @@
 /**
  * getStarehe Platform API - TypeScript Type Definitions
- * Auto-generated from OpenAPI 3.1 snapshot (9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7) on 2026-11-25 13:21:02 UTC
+ * Auto-generated from OpenAPI 3.1 snapshot (28cf03b227c11e2c48fe62752780a65ed6ea68b1) on 2026-12-21 09:32:27 UTC
  * Target: apps/member-portal, apps/admin-dashboard, apps/public-site, apps/platform-admin
  */
 
@@ -12,6 +12,8 @@ export interface AdminBookingListItem {
   id: string;
   reference: string;
   status: string;
+  roomTypeId: string;
+  memberLinked: boolean;
   roomTitle: string;
   roomNumber: string;
   guestName: string;
@@ -26,6 +28,23 @@ export interface AdminBookingListItem {
   currency: string;
   createdAt: string;
   version: number;
+}
+
+export interface AdminGuestListItem {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  staysCount: number;
+  stays: string;
+  lifetimeValue: number;
+  currency: string;
+  segment: string;
+  nextVisit: string;
+  nextVisitDetails: string;
+  preferences: string;
+  notes: string;
+  createdAt: any;
 }
 
 export interface AdminKitchenOrder {
@@ -71,9 +90,10 @@ export interface AdminMenuItem {
 }
 
 export interface AdminMenuItemCreateUpdateRequest {
-  categoryId: string;
+  categoryId?: string;
+  category?: string;
   name: string;
-  slug: string;
+  slug?: any;
   description?: string;
   priceMinor: number;
   currency?: string;
@@ -84,12 +104,66 @@ export interface AdminMenuItemCreateUpdateRequest {
   isAvailable?: boolean;
 }
 
+export interface AdminPaymentRefundRequestRequest {
+  reason: string;
+}
+
+export interface AdminPaymentRefundResponse {
+  payment: AdminPaymentTransaction;
+  summary: AdminPaymentsSummary;
+}
+
+export interface AdminPaymentTransaction {
+  id: string;
+  reference: string;
+  tenantId: string;
+  guestName: string;
+  description: string;
+  gateway: string;
+  paymentMethod: string;
+  method: string;
+  methodDisplay: string;
+  amountMinor: number;
+  amount: number;
+  currency: string;
+  status: string;
+  displayStatus: string;
+  bookingId: any;
+  orderId: any;
+  gatewayReference: string;
+  phoneNumber: string;
+  failureReason: string;
+  refundReason: string;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface AdminPaymentsListResponse {
+  items: AdminPaymentTransaction[];
+  summary: AdminPaymentsSummary;
+}
+
+export interface AdminPaymentsSummary {
+  currency: string;
+  collectedMinor: number;
+  succeededCount: number;
+  pendingMinor: number;
+  pendingCount: number;
+  refundedMinor: number;
+  refundedCount: number;
+  failedCount: number;
+  totalCount: number;
+  successRate: number;
+}
+
 export interface AdminRoomCreateRequest {
   roomTypeId: string;
   roomNumber: string;
   floor?: string;
   status?: any;
   notes?: string;
+  images?: string[];
 }
 
 export interface AdminRoomListItem {
@@ -97,7 +171,9 @@ export interface AdminRoomListItem {
   roomNumber: string;
   floor: string;
   status: string;
+  statusDisplay: string;
   notes: string;
+  images: string[];
   roomType: Record<string, any>;
   version: number;
   updatedAt: string;
@@ -114,11 +190,54 @@ export interface AdminRoomType {
   currency: string;
   priceDisplay: string;
   amenities?: string[];
-  images?: string[];
+  images: string[];
   isPublished: boolean;
+  status: string;
+  statusDisplay: string;
+  availableUnits: number;
+  occupiedUnits: number;
+  totalUnits: number;
   version: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminRoomTypeCreateRequest {
+  name: string;
+  description: string;
+  basePriceMinor: number;
+  baseOccupancy?: number;
+  maxOccupancy?: number;
+  amenities?: string[];
+  images?: string[];
+  isPublished?: boolean;
+}
+
+export interface AdminRoomTypePage {
+  items: AdminRoomType[];
+  nextCursor: any;
+  hasMore: boolean;
+  canCreate: boolean;
+}
+
+export interface AdminRoomTypeUpdateRequest {
+  name?: string;
+  description?: string;
+  basePriceMinor?: number;
+  baseOccupancy?: number;
+  maxOccupancy?: number;
+  amenities?: string[];
+  images?: string[];
+  isPublished?: boolean;
+}
+
+export interface AdminRoomUpdateRequest {
+  roomTypeId?: string;
+  roomNumber?: string;
+  floor?: string;
+  status?: RoomStatusEnum;
+  notes?: string;
+  images?: string[];
 }
 
 export interface AdminServiceCreateRequest {
@@ -136,6 +255,7 @@ export interface AdminServiceCreateRequest {
   priceDisplay?: string;
   imageUrl?: string;
   imageAlt?: string;
+  images?: string[];
   inclusions?: string[];
   schedule?: string;
   location?: string;
@@ -175,6 +295,87 @@ export interface AdminServiceListItem {
 
 export interface AdminServicePublishRequest {
   publish?: boolean;
+}
+
+export interface AdminStaffCreateRequestRequest {
+  email: string;
+  firstName?: string;
+  first_name?: string;
+  lastName?: string;
+  last_name?: string;
+  name?: string;
+  phone?: string;
+  role?: string;
+}
+
+export interface AdminStaffListItem {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  phone?: any;
+  role: string;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  tempPasswordExpiresAt: any;
+  createdAt: string;
+}
+
+export interface AdminStaffResetPasswordRequestRequest {
+  reason?: string;
+}
+
+export interface AdminStayChange {
+  id: string;
+  reference: string;
+  status: string;
+  roomTypeId: string;
+  memberLinked: boolean;
+  roomTitle: string;
+  roomNumber: string;
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  adults: number;
+  children: number;
+  totalMinor: number;
+  currency: string;
+  createdAt: string;
+  version: number;
+  roomId: string;
+  roomStatus: string;
+  roomVersion: number;
+}
+
+export interface AdminStayCode {
+  id: string;
+  reference: string;
+  status: string;
+  roomTypeId: string;
+  memberLinked: boolean;
+  roomTitle: string;
+  roomNumber: string;
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  adults: number;
+  children: number;
+  totalMinor: number;
+  currency: string;
+  createdAt: string;
+  version: number;
+  roomId: string;
+  roomStatus: string;
+  roomVersion: number;
+  linkCode: string;
+  linkCodeExpiresAt: string;
 }
 
 export interface AdminTableListItem {
@@ -249,18 +450,53 @@ export interface AuthUserResponse {
   last_name: string;
   phone: any;
   audience: string;
+  role?: string;
   tenant_id: any;
+  must_change_password?: boolean;
+  mustChangePassword?: boolean;
+}
+
+export type CapabilitiesEnum = 'lodging' | 'dining' | 'experiences' | 'loyalty' | 'crm' | 'aiConcierge' | 'favorites' | 'tableReservations' | 'qrTableOrdering' | 'posQuickBilling' | 'happyHourOffers' | 'splitBill' | 'printerRouting';
+
+export interface ChangePasswordRequestRequest {
+  currentPassword?: string;
+  current_password?: string;
+  newPassword?: string;
+  new_password?: string;
 }
 
 export type ColorEnum = 'gold' | 'dark';
+
+export interface ExperienceReviewPage {
+  nextCursor: any;
+  hasMore: boolean;
+  items: Review[];
+  count: number;
+  average: any;
+}
 
 export type FulfillmentEnum = 'dine_in' | 'takeaway' | 'delivery' | 'room_service';
 
 export type KitchenOrderStatusEnum = 'received' | 'preparing' | 'ready' | 'ready_for_pickup' | 'on_the_way' | 'dispatched' | 'served' | 'collected' | 'delivered' | 'completed' | 'cancelled';
 
+export interface LinkStayRequest {
+  code: string;
+}
+
 export interface LoginRequestRequest {
   identifier: string;
   password: string;
+}
+
+export interface MemberBooking {
+  id: string;
+  experienceId: string;
+  title: string;
+  startsAt: string;
+  status: string;
+  rating: any;
+  comment: string;
+  canReview: boolean;
 }
 
 export interface MemberConsent {
@@ -352,6 +588,34 @@ export interface MemberRegisterRequestRequest {
   marketing_consent?: boolean;
 }
 
+export interface MemberStay {
+  id: string;
+  reference: string;
+  roomNumber: string;
+  roomTitle: string;
+  roomSlug: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  adults: number;
+  children: number;
+  totalMinor: number;
+  status: string;
+  version: number;
+}
+
+export interface MemberStayPage {
+  items: MemberStay[];
+  nextCursor: any;
+  hasMore: boolean;
+}
+
+export interface MemberVisitPage {
+  nextCursor: any;
+  hasMore: boolean;
+  items: MemberBooking[];
+}
+
 export type MethodEnum = 'mpesa' | 'card' | 'mpesa_stk';
 
 export interface PatchedAdminKitchenOrderStatusUpdateRequest {
@@ -361,6 +625,26 @@ export interface PatchedAdminKitchenOrderStatusUpdateRequest {
 export interface PatchedAdminRoomStatusUpdateRequest {
   status?: RoomStatusEnum;
   notes?: string;
+}
+
+export interface PatchedAdminRoomTypeUpdateRequest {
+  name?: string;
+  description?: string;
+  basePriceMinor?: number;
+  baseOccupancy?: number;
+  maxOccupancy?: number;
+  amenities?: string[];
+  images?: string[];
+  isPublished?: boolean;
+}
+
+export interface PatchedAdminRoomUpdateRequest {
+  roomTypeId?: string;
+  roomNumber?: string;
+  floor?: string;
+  status?: RoomStatusEnum;
+  notes?: string;
+  images?: string[];
 }
 
 export interface PatchedAdminTableStatusUpdateRequest {
@@ -380,12 +664,26 @@ export interface PatchedMemberProfileUpdateRequest {
   preferences?: MemberPreferencesRequest;
 }
 
+export interface PatchedPlatformTenantCapabilitiesRequest {
+  capabilities?: CapabilitiesEnum[];
+  expectedCapabilities?: string[];
+  reason?: string;
+}
+
 export interface PatchedPlatformTenantStatusUpdateRequestRequest {
   status?: PlatformTenantStatusUpdateRequestStatusEnum;
   reason?: string;
 }
 
+export interface PatchedVisitStatusRequest {
+  status?: VisitStatusStatusEnum;
+}
+
 export type PillowEnum = 'soft' | 'medium' | 'firm' | 'feather' | 'hypoallergenic';
+
+export interface PlatformAdminPasswordResetRequestRequest {
+  reason?: string;
+}
 
 export interface PlatformPlan {
   id: string;
@@ -397,13 +695,50 @@ export interface PlatformPlan {
   features: string[];
 }
 
+export interface PlatformTenantCapabilitiesResponse {
+  capabilities: string[];
+}
+
+export interface PlatformTenantCreateRequestRequest {
+  name?: string;
+  hotelName?: string;
+  slug?: string;
+  subdomain?: string;
+  businessType?: string;
+  business_type?: string;
+  propertyType?: string;
+  isDiningOnly?: boolean;
+  is_dining_only?: boolean;
+  country?: string;
+  roomsCount?: number;
+  numberOfRooms?: number;
+  plan?: string;
+  planSlug?: string;
+  features?: string[];
+  capabilities?: string[];
+  fulfillment?: Record<string, boolean>;
+  ownerEmail?: any;
+  owner_email?: any;
+  status?: any;
+  branding?: Record<string, any>;
+  contact?: Record<string, any>;
+}
+
+export type PlatformTenantCreateRequestStatusEnum = 'active' | 'onboarding' | 'draft' | 'provisioning';
+
 export interface PlatformTenantDetail {
   id: string;
+  tenantId: string;
   name: string;
   slug: string;
   businessType: string;
   status: string;
   subdomain: string;
+  url: string;
+  publicUrl: string;
+  memberUrl: string;
+  adminUrl: string;
+  links: Record<string, string>;
   domains: Record<string, any>[];
   createdAt: string;
   updatedAt: string;
@@ -411,9 +746,16 @@ export interface PlatformTenantDetail {
 
 export interface PlatformTenantItem {
   id: string;
+  tenantId: string;
   name: string;
+  slug: string;
   subdomain: string;
-  country?: string;
+  url: string;
+  publicUrl: string;
+  memberUrl: string;
+  adminUrl: string;
+  links: Record<string, string>;
+  country: string;
   propertyType: string;
   isDiningOnly: boolean;
   roomsCount: number;
@@ -497,6 +839,7 @@ export interface PublicExperience {
   priceKes: number;
   priceDisplay: string;
   imageUrl: string;
+  images: string[];
   imageAlt: string;
   inclusions: string[];
   schedule: string;
@@ -621,8 +964,14 @@ export interface PublicRoomDetail {
   currency: string;
   priceDisplay: string;
   amenities?: string[];
-  images?: string[];
+  images: string[];
   isPublished: boolean;
+  status: string;
+  statusDisplay: string;
+  availableUnits: number;
+  occupiedUnits: number;
+  totalUnits: number;
+  rooms: Record<string, any>[];
   version: number;
 }
 
@@ -637,8 +986,14 @@ export interface PublicRoomListItem {
   currency: string;
   priceDisplay: string;
   amenities?: string[];
-  images?: string[];
+  images: string[];
   isPublished: boolean;
+  status: string;
+  statusDisplay: string;
+  availableUnits: number;
+  occupiedUnits: number;
+  totalUnits: number;
+  rooms: Record<string, any>[];
 }
 
 export interface PublicStayPricing {
@@ -702,6 +1057,7 @@ export interface PublicTenantConfig {
   businessType: string;
   status: string;
   subdomain: string;
+  urls?: Record<string, string>;
   capabilities: string[];
   fulfillment: Record<string, boolean>;
   branding: PublicTenantBranding;
@@ -725,6 +1081,22 @@ export interface PublicTenantTheme {
   cssVariables: Record<string, string>;
 }
 
+export interface RequestVisitRequest {
+  experienceId: string;
+  startsAt: string;
+}
+
+export interface Review {
+  rating: number;
+  comment: string;
+  reviewedAt: string;
+}
+
+export interface ReviewRequest {
+  rating: number;
+  comment: string;
+}
+
 export type RoomLocationEnum = 'high_floor' | 'low_floor' | 'away_from_elevator' | 'near_elevator' | 'quiet';
 
 export type RoomStatusEnum = 'available' | 'occupied' | 'cleaning' | 'maintenance' | 'out_of_order';
@@ -742,4 +1114,29 @@ export interface SignedUploadResponse {
   expiresIn: number;
 }
 
+export interface StaffBooking {
+  id: string;
+  experienceId: string;
+  title: string;
+  startsAt: string;
+  status: string;
+  memberName: string;
+}
+
+export interface StaffVisitPage {
+  nextCursor: any;
+  hasMore: boolean;
+  items: StaffBooking[];
+}
+
 export type StationEnum = 'kitchen' | 'bar' | 'grill' | 'pastry';
+
+export interface TemporaryCredentials {
+  userId: string;
+  email: string;
+  temporaryPassword: string;
+  expiresAt: string;
+  mustChangePassword?: boolean;
+}
+
+export type VisitStatusStatusEnum = 'confirmed' | 'completed' | 'cancelled';

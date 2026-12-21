@@ -3,12 +3,12 @@
   "method": "PATCH",
   "path": "/api/v1/member/notifications/{notification_id}/read",
   "name": "Mark Member Notification As Read",
-  "capturedAt": "2026-11-25 13:21:02 UTC",
-  "gitCommit": "9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7",
+  "capturedAt": "2026-12-21 09:32:27 UTC",
+  "gitCommit": "28cf03b227c11e2c48fe62752780a65ed6ea68b1",
   "success": {
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/member/notifications/6bd2fbf5-4a62-46da-9a3a-8efc76cf111e/read",
+      "path": "/api/v1/member/notifications/b5c1a5a0-3800-40f6-b1ba-ab01fe6e2ea9/read",
       "host": "hotela.getstarehe.com",
       "headers": {},
       "body": null
@@ -22,7 +22,7 @@
         "Allow": "PATCH, OPTIONS",
         "X-Frame-Options": "DENY",
         "Content-Length": "130",
-        "X-Request-ID": "req_dd296a54202544e9",
+        "X-Request-ID": "req_b2951bac96b74224",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin",
         "Cross-Origin-Opener-Policy": "same-origin"
@@ -32,7 +32,7 @@
           "code": "NOT_AUTHENTICATED",
           "message": "Invalid or expired member session.",
           "fields": [],
-          "traceId": "req_dd296a54202544e9"
+          "traceId": "req_b2951bac96b74224"
         }
       }
     }
@@ -43,7 +43,7 @@
       "call": {
         "request": {
           "method": "PATCH",
-          "path": "/api/v1/member/notifications/bd0430bf-7d1b-4293-af27-15592c986d3e/read",
+          "path": "/api/v1/member/notifications/a4772b01-0143-44c5-8aa6-cb9996f3857f/read",
           "host": "hotela.getstarehe.com",
           "headers": {},
           "body": null
@@ -57,7 +57,7 @@
             "Allow": "PATCH, OPTIONS",
             "X-Frame-Options": "DENY",
             "Content-Length": "130",
-            "X-Request-ID": "req_1f75a53aa25747f4",
+            "X-Request-ID": "req_6a716aa44f534c8a",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "same-origin",
             "Cross-Origin-Opener-Policy": "same-origin"
@@ -67,7 +67,7 @@
               "code": "NOT_AUTHENTICATED",
               "message": "Invalid or expired member session.",
               "fields": [],
-              "traceId": "req_1f75a53aa25747f4"
+              "traceId": "req_6a716aa44f534c8a"
             }
           }
         }

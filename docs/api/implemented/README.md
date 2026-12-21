@@ -3,12 +3,12 @@
 This directory contains the **authoritative, evidence-based specification** of every REST endpoint currently implemented in the `getStarehe` Django/DRF modular monolith.
 
 ## Provenance & Verification Metadata
-- **Generation Timestamp**: `2026-11-25 13:21:02 UTC`
-- **Git Commit SHA**: `9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7`
+- **Generation Timestamp**: `2026-12-21 09:32:27 UTC`
+- **Git Commit SHA**: `28cf03b227c11e2c48fe62752780a65ed6ea68b1`
 - **Total Live Routes in URLconf**: `72`
 - **Active Operation Endpoints in Schema**: `60` paths (`67` operations)
 - **Total Documented Endpoints in endpoints.csv**: `68`
-- **Test Suite Verification**: **151/151 passed** in Pytest (148 domain + 3 CI sync tests)
+- **Test Suite Verification**: **148/148 passed** in Pytest
 
 ## Directory Contents
 1. [`endpoints.md`](endpoints.md): Full endpoint reference cards grouped by audience (Infrastructure, Auth, Public, Member, Admin, Platform, Webhooks).
@@ -29,4 +29,4 @@ This target will:
 1. Export the OpenAPI 3.1 schema using `manage.py spectacular --file schema.yaml`.
 2. Validate the specification using spectacular's built-in OpenAPI 3.1 validator.
 3. Copy the schema to `docs/api/implemented/openapi.snapshot.yaml`.
-4. Execute `tools/scripts/generate_docs_artifacts.py` to seed fixtures, capture real HTTP responses, compile CSV and Markdown matrices, and generate TypeScript bindings.
+4. Execute `backend/scripts/generate_docs_artifacts.py` to seed fixtures, capture real HTTP responses, compile CSV and Markdown matrices, and generate TypeScript bindings.

@@ -1,7 +1,7 @@
 # Contract Reconciliation & Architecture Alignment Report
 
-**Generated**: 2026-11-25 13:21:02 UTC  
-**Git Commit**: `9d6771fe1f4f6d545d83ad5e2f387c5f9dd62eb7`  
+**Generated**: 2026-12-21 09:32:27 UTC  
+**Git Commit**: `28cf03b227c11e2c48fe62752780a65ed6ea68b1`  
 **Baseline Contract**: `docs/api/01-api-inventory.md` & `docs/api/03-deferred-endpoints.md`  
 
 ---
@@ -49,6 +49,7 @@
 | `ADM-BKG-004` | `POST` | `/api/v1/admin/bookings/{id}/check-in` | `admin` | `lodging` | `bookings:write` | Implemented | Perfect Match |
 | `ADM-ROM-001` | `GET` | `/api/v1/admin/rooms` | `admin` | `lodging` | `rooms:read` | Implemented | Perfect Match |
 | `ADM-ROM-002` | `POST` | `/api/v1/admin/rooms` | `admin` | `lodging` | `rooms:write` | Implemented | Perfect Match |
+| `ADM-ROM-003` | `GET` | `/api/v1/admin/rooms/types` | `admin` | `lodging` | `rooms:read` | Implemented | Perfect Match |
 | `ADM-ROM-004` | `PATCH` | `/api/v1/admin/rooms/{roomNumber}/status` | `admin` | `lodging` | `rooms:write` | Implemented | Perfect Match |
 | `ADM-SRV-001` | `GET` | `/api/v1/admin/services` | `admin` | `experiences` | `services:read` | Implemented | Perfect Match |
 | `ADM-SRV-002` | `POST` | `/api/v1/admin/services` | `admin` | `experiences` | `services:write` | Implemented | Perfect Match |
@@ -85,7 +86,6 @@ These endpoints are currently live in the URLconf but were added to support prod
 | `MBR-REF-001` | `GET` | `/api/v1/member/referral` | `member` | Get Member Referral Details |
 | `MBR-CNS-001` | `GET` | `/api/v1/member/consent` | `member` | Get Member Consent Status |
 | `MBR-CNS-002` | `PATCH` | `/api/v1/member/consent` | `member` | Update Member Privacy Consent |
-| `ADM-ROM-003` | `GET` | `/api/v1/admin/rooms/types` | `admin` | List Staff Room Types |
 
 
 ## 3. Approved Inventory Endpoints NOT Implemented in Vertical Slice
@@ -131,16 +131,21 @@ The following operations from `docs/api/01-api-inventory.md` are scheduled for f
 | `AUTH-MEM-007` | `GET` | `/auth/member/social/start` | `Public` | Deferred (Subsequent Phase) |
 | `RT-STM-001` | `GET` | `/realtime/v1/stream` | `Multi` | Deferred (Subsequent Phase) |
 | `ADM-BKG-003` | `POST` | `/api/v1/admin/bookings` | `Admin` | Deferred (Subsequent Phase) |
+| `ADM-BKG-006` | `POST` | `/api/v1/admin/bookings/{id}/check-out` | `Admin` | Deferred (Subsequent Phase) |
+| `ADM-BKG-005` | `POST` | `/api/v1/admin/bookings/{id}/link-code` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-EXP-001` | `POST` | `/api/v1/admin/exports` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-GST-002` | `POST` | `/api/v1/admin/guests` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-TAB-005` | `POST` | `/api/v1/admin/orders/{id}/bill/split` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-KIT-004` | `POST` | `/api/v1/admin/orders/{id}/print` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-KIT-003` | `POST` | `/api/v1/admin/orders/{id}/receipt` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-PRM-002` | `POST` | `/api/v1/admin/promotions/happy-hour` | `Admin` | Deferred (Subsequent Phase) |
+| `ADM-CAT-002` | `POST` | `/api/v1/admin/rooms/types` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-STF-003` | `POST` | `/api/v1/admin/staff/shifts` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-SUP-002` | `POST` | `/api/v1/admin/suppliers/purchase-orders` | `Admin` | Deferred (Subsequent Phase) |
 | `ADM-TRX-002` | `POST` | `/api/v1/admin/transactions/{id}/refund` | `Admin` | Deferred (Subsequent Phase) |
+| `MEM-BKG-003` | `POST` | `/api/v1/member/bookings/link` | `Member` | Deferred (Subsequent Phase) |
 | `MEM-BKG-002` | `POST` | `/api/v1/member/bookings/{id}/cancel` | `Member` | Deferred (Subsequent Phase) |
+| `MEM-BKG-004` | `POST` | `/api/v1/member/bookings/{id}/check-out` | `Member` | Deferred (Subsequent Phase) |
 | `MEM-LOY-002` | `POST` | `/api/v1/member/loyalty/rewards/{id}/redeem` | `Member` | Deferred (Subsequent Phase) |
 | `MEM-ORD-002` | `POST` | `/api/v1/member/orders/{id}/reorder` | `Member` | Deferred (Subsequent Phase) |
 | `MEM-SUP-002` | `POST` | `/api/v1/member/support/tickets` | `Member` | Deferred (Subsequent Phase) |
@@ -165,7 +170,7 @@ The following operations from `docs/api/01-api-inventory.md` are scheduled for f
 | `PLT-TEN-004` | `PUT` | `/api/v1/platform/tenants/{tenantId}/plan` | `Platform` | Deferred (Subsequent Phase) |
 
 
-*Total Inventory Items*: 128 | *Implemented Matches*: 59 | *Deferred Items*: 69
+*Total Inventory Items*: 134 | *Implemented Matches*: 60 | *Deferred Items*: 74
 
 ## 4. Field-Level Contract Drift Analysis
 
