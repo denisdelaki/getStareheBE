@@ -1,5 +1,6 @@
 """Development settings for getStarehe backend."""
 
+import os
 import secrets
 
 from .base import *  # noqa: F403
@@ -83,6 +84,13 @@ if (
         }
     }
     CACHES = {  # noqa: F405
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
+
+if not os.environ.get("REDIS_URL", "").strip():
+    CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         }

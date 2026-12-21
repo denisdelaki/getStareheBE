@@ -1,5 +1,7 @@
 """Production settings for getStarehe backend."""
 
+import os
+
 from .base import *  # noqa: F403
 
 DEBUG = False
@@ -99,3 +101,11 @@ ADMIN_ENABLED = False
 
 # API docs exposure: staff-only or disabled in production
 ENABLE_API_DOCS = env.bool("ENABLE_API_DOCS", default=False)  # noqa: F405
+
+# Fall back to in-memory cache on single-instance deployments without REDIS_URL
+if not os.environ.get("REDIS_URL", "").strip():
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
