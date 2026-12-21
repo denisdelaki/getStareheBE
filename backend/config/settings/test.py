@@ -1,9 +1,14 @@
 """Testing settings for getStarehe backend."""
 
+from pathlib import Path
+
 from .base import *  # noqa: F403
 
 DEBUG = False
 TESTING = True
+
+# Ensure STATIC_ROOT exists during test runs so WhiteNoise does not emit missing-directory warnings.
+Path(STATIC_ROOT).mkdir(parents=True, exist_ok=True)  # noqa: F405
 
 SECRET_KEY = "test-secret-key-for-starehe-pytest-suite-satisfying-security-minimums"  # noqa: S105
 
